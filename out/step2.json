@@ -1,0 +1,10 @@
+{
+  "strict": {
+    "closed_edges": 198,
+    "closed_ways": 83
+  },
+  "middle": {
+    "closed_edges": 882,
+    "closed_ways": 320
+  }
+}

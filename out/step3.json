@@ -1,0 +1,15 @@
+{
+  "zones": 1324,
+  "shelters": 14,
+  "total_pop": 2146600,
+  "strict": {
+    "newly_isolated_zones": 68,
+    "newly_isolated_people": 84078,
+    "median_tau_min": 24.4
+  },
+  "middle": {
+    "newly_isolated_zones": 259,
+    "newly_isolated_people": 338451,
+    "median_tau_min": 26.7
+  }
+}
