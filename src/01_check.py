@@ -1,0 +1,11 @@
+import geopandas as gpd, osmnx as ox
+d = gpd.read_file("data/processed/district.gpkg")
+G = ox.load_graphml("data/processed/roads.graphml")
+s = gpd.read_file("data/processed/shelters.gpkg")
+z = gpd.read_file("data/processed/zones.gpkg")
+f = gpd.read_file("data/processed/flood.gpkg")
+print("district km2:", round(d.to_crs(32643).area.iloc[0] / 1e6))
+print("road edges:", G.number_of_edges())
+print("shelter candidates:", len(s))
+print("zones:", len(z), "| population:", int(z["pop"].sum()))
+print("flood features in district:", len(f), "| flood km2:", round(f.to_crs(32643).area.sum() / 1e6))
