@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Adaptive Flood Emergency Response and Resource Allocation System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Public+Sans:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  --bg:#e8eff2; --surface:#fbfdfd; --surface2:#e2ebee; --ink:#0d2a38; --muted:#4d6572; --line:#cbd9de; --line2:#9db2bb;
+  --accent:#0a6e9c; --accent-ink:#ffffff; --water:#7db7dc; --water-edge:#2f86b8; --land:#f3f1e8; --road:#a7b3b8;
+  --red:#d6402f; --amber:#e08a00; --green:#1f8a55; --zone-dim:#c4ccd0;
+  --f-display:'Bricolage Grotesque','Arial Narrow',system-ui,sans-serif; --f-body:'Public Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --shelter-l:34%; --shadow:0 1px 0 rgba(13,42,56,.04),0 18px 40px -22px rgba(13,42,56,.4);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#08141b; --surface:#0f1f29; --surface2:#172b37; --ink:#e6f0f4; --muted:#8fa7b3; --line:#1f3541; --line2:#36505e;
+  --accent:#5cc0f2; --accent-ink:#06222f; --water:#1f5f88; --water-edge:#4aa3d6; --land:#0d1a22; --road:#3a4f59;
+  --red:#ff7062; --amber:#f5ad42; --green:#52cb8f; --zone-dim:#2f424c; --shelter-l:62%; --shadow:0 18px 40px -22px #000; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#08141b; --surface:#0f1f29; --surface2:#172b37; --ink:#e6f0f4; --muted:#8fa7b3; --line:#1f3541; --line2:#36505e;
+  --accent:#5cc0f2; --accent-ink:#06222f; --water:#1f5f88; --water-edge:#4aa3d6; --land:#0d1a22; --road:#3a4f59;
+  --red:#ff7062; --amber:#f5ad42; --green:#52cb8f; --zone-dim:#2f424c; --shelter-l:62%; --shadow:0 18px 40px -22px #000; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:14.5px/1.5 var(--f-body);margin:0;font-variant-numeric:tabular-nums;
+  padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px));padding-block:14px 32px}
+.wrap{max-width:1380px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+h1,h2{font-family:var(--f-display);margin:0;text-wrap:balance;font-optical-sizing:auto}
+h2{font-size:19px;font-weight:650;letter-spacing:-.01em;line-height:1.2}
+.num{font-variant-numeric:tabular-nums}
+
+/* hero */
+.hero{position:relative;isolation:isolate;overflow:hidden;border-radius:20px;background:#071f2c;color:#eef5f8;min-height:310px;display:flex;align-items:center;box-shadow:var(--shadow)}
+.hero .scene{position:absolute;inset:0;width:100%;height:100%;z-index:-2}
+.hero::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(6,26,38,.96) 0%,rgba(6,26,38,.86) 38%,rgba(6,26,38,.3) 70%,rgba(6,26,38,0) 100%)}
+.hero-copy{padding:38px clamp(20px,4.2vw,54px);max-width:660px;display:flex;flex-direction:column;gap:14px}
+.hero h1{font-size:clamp(28px,3.9vw,46px);line-height:1.03;font-weight:750;letter-spacing:-.025em;color:#fff}
+.hero .sub{margin:0;color:#c8dbe3;font-size:15px;max-width:56ch}
+.hero-line{margin:2px 0 0;font-size:15px;line-height:1.45;max-width:58ch;color:#fff;padding-left:14px;border-left:3px solid #f6b95a}
+.hero-line b{font-weight:700}
+.note{margin:0;font-size:12.5px;color:var(--muted);display:flex;gap:8px;align-items:flex-start;max-width:110ch}
+.note:before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--amber);margin-top:6px}
+.banner.err{font-size:13px;border:1px solid var(--red);background:color-mix(in srgb,var(--red) 12%,var(--surface));padding:10px 12px;border-radius:10px}
+
+.chip{display:inline-flex;align-items:center;gap:5px;font:600 11.5px/1 var(--f-body);padding:4px 8px 4px 7px;border-radius:999px;border:1px solid var(--line2);color:var(--muted);white-space:nowrap}
+.chip:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.chip.verified{color:var(--green);border-color:color-mix(in srgb,var(--green) 55%,transparent)} .chip.proposed{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 55%,transparent)}
+.chip.assumed,.chip.simulated{color:var(--amber);border-color:color-mix(in srgb,var(--amber) 55%,transparent)} .chip.calculated{color:var(--ink);border-color:var(--line2)} .chip.pending{color:var(--red);border-color:color-mix(in srgb,var(--red) 55%,transparent)}
+
+/* pipeline */
+.pipe{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.step{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.step canvas{display:block;width:100%;height:96px;background:var(--surface2)}
+.step .body{padding:11px 13px 13px;display:flex;flex-direction:column;gap:5px;align-items:flex-start;min-width:0}
+.step .k{font-size:12.5px;font-weight:650;color:var(--accent)}
+.step .v{font-weight:600;font-size:14px;line-height:1.25}
+.step .o{font-size:12.5px;color:var(--muted);line-height:1.35}
+
+.main{display:grid;grid-template-columns:minmax(0,1fr) 392px;gap:16px;align-items:start}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;min-width:0}
+.panel>.pad{padding:18px}
+.mapbox{position:relative;overflow:hidden;box-shadow:var(--shadow);border-radius:20px}
+#map{display:block;width:100%;height:660px;background:radial-gradient(120% 90% at 50% 40%,color-mix(in srgb,var(--surface2) 70%,var(--surface)),var(--surface2));cursor:grab;touch-action:none}
+#map.drag{cursor:grabbing}
+.maptools{position:absolute;left:12px;top:12px;display:flex;flex-direction:column;gap:8px;max-width:calc(100% - 64px)}
+.tabs{display:flex;background:color-mix(in srgb,var(--surface) 94%,transparent);border:1px solid var(--line2);border-radius:999px;padding:3px;gap:2px;width:max-content;max-width:100%;flex-wrap:wrap;backdrop-filter:blur(6px)}
+.tabs button{all:unset;cursor:pointer;padding:6px 14px;font-size:13px;font-weight:600;color:var(--muted);border-radius:999px}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-pressed="true"],.tabs button[aria-checked="true"]{background:var(--ink);color:var(--bg)}
+.tabs button:focus-visible,.seg button:focus-visible,.row:focus-visible,.prow:focus-visible,.zoom button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.layers{display:flex;gap:12px;background:color-mix(in srgb,var(--surface) 94%,transparent);border:1px solid var(--line2);border-radius:10px;padding:6px 11px;font-size:12.5px;flex-wrap:wrap;width:max-content;max-width:100%;backdrop-filter:blur(6px)}
+.layers label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.layers input{accent-color:var(--accent)}
+.legend{position:absolute;left:12px;bottom:12px;background:color-mix(in srgb,var(--surface) 92%,transparent);border:1px solid var(--line2);border-radius:12px;padding:9px 12px;font-size:12.5px;display:flex;flex-direction:column;gap:5px;max-width:calc(100% - 24px);backdrop-filter:blur(6px)}
+.legend i{display:inline-block;width:16px;height:0;border-top:3px solid;vertical-align:middle;margin-right:7px;border-radius:2px}
+.legend b{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:baseline}
+.zoom{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px}
+.zoom button{width:34px;height:34px;border:1px solid var(--line2);background:color-mix(in srgb,var(--surface) 94%,transparent);color:var(--ink);border-radius:10px;font:600 17px var(--f-body);cursor:pointer;backdrop-filter:blur(6px)}
+.zoom button:hover{background:var(--surface2)}
+#tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12.5px;padding:8px 10px;border-radius:10px;max-width:250px;display:none;z-index:3;line-height:1.4}
+.side{display:flex;flex-direction:column;gap:16px;min-width:0}
+.ctl{display:flex;flex-direction:column;gap:7px;margin-bottom:15px}
+.ctl:last-child{margin-bottom:0}
+.ctl .lab{font-size:13px;font-weight:600;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;background:var(--surface2);border-radius:12px;padding:4px}
+.seg.col2{grid-auto-flow:row;grid-template-columns:1fr 1fr}
+.seg button{all:unset;cursor:pointer;padding:8px 8px;text-align:center;font-size:13px;font-weight:600;border-radius:9px;min-width:0;color:var(--muted);line-height:1.25}
+.seg button small{font-weight:500;font-size:11.5px;opacity:.85}
+.seg button:hover:not(:disabled):not([aria-checked="true"]){background:color-mix(in srgb,var(--surface) 70%,transparent);color:var(--ink)}
+.seg button[aria-checked="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(8,32,46,.22),inset 0 0 0 1.5px var(--accent)}
+.seg button:disabled{opacity:.45;cursor:not-allowed}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kpis>div{background:var(--surface2);padding:11px 12px 12px;display:flex;flex-direction:column;gap:3px;min-width:0;border-radius:12px;border-left:4px solid var(--accent)}
+.kpis>div:nth-child(2){border-left-color:var(--red)} .kpis>div:nth-child(3){border-left-color:var(--amber)} .kpis>div:nth-child(4){border-left-color:var(--green)}
+.kpis .l{font-size:12.5px;color:var(--muted);font-weight:600}
+.kpis .n{font:700 28px/1.05 var(--f-display);letter-spacing:-.02em}
+.kpis .d{font-size:12px;color:var(--muted);line-height:1.35}
+.read{font-size:13.5px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line);line-height:1.55}
+.lower{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.pol{display:flex;flex-direction:column;gap:4px}
+.prow{all:unset;cursor:pointer;display:grid;grid-template-columns:128px minmax(0,1fr) 66px;gap:12px;align-items:center;padding:10px 8px;border-radius:12px}
+.prow:hover{background:var(--surface2)}
+.prow[aria-checked="true"]{background:var(--surface2);box-shadow:inset 0 0 0 1.5px var(--accent)}
+.prow .nm{font-weight:650;font-size:13.5px;line-height:1.2} .prow .nm small{display:block;font-weight:400;color:var(--muted);font-size:12px;margin-top:2px}
+.bar{height:18px;background:var(--surface2);position:relative;border-radius:6px;overflow:hidden}
+.prow[aria-checked="true"] .bar{background:var(--surface)}
+.bar i{position:absolute;top:0;bottom:0;left:0}
+.prow .r{font:650 13px var(--f-body);text-align:right;line-height:1.3}
+.axis{display:flex;justify-content:space-between;font:500 11.5px var(--f-body);color:var(--muted);padding:6px 8px 0 148px;margin-right:86px}
+.axnote{margin:6px 8px 0;font-size:12px;color:var(--muted)}
+.key{display:flex;gap:16px;font-size:12.5px;color:var(--muted);flex-wrap:wrap;margin-bottom:8px}
+.key span:before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.shl{max-height:380px;overflow:auto;display:flex;flex-direction:column;gap:2px;padding-right:2px}
+.row{all:unset;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) 72px 96px;gap:10px;align-items:center;padding:8px 8px;border-radius:10px;font-size:13px}
+.row:hover{background:var(--surface2)}
+.row[aria-pressed="true"]{background:var(--surface2);box-shadow:inset 0 0 0 1.5px var(--accent)}
+.row .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .t:before{content:"";display:inline-block;width:10px;height:10px;margin-right:7px;background:var(--c);clip-path:polygon(50% 0,100% 100%,0 100%)}
+.row .m{font:600 12px var(--f-body);text-align:right}
+.fill{height:8px;background:var(--surface2);border-radius:999px;overflow:hidden}.fill i{display:block;height:100%;background:var(--green);border-radius:999px}
+.row[aria-pressed="true"] .fill{background:var(--surface)}
+.fill.full i{background:var(--amber)}
+.schem{margin:14px 0 4px;color:var(--muted)}
+.schem svg{display:block;width:100%;height:auto}
+.schem figcaption{font-size:12px;line-height:1.4;margin-top:6px}
+.radar .rb{position:relative;height:22px;background:var(--surface2);border-radius:8px;margin:6px 0 2px}
+.radar .rb i{position:absolute;top:0;bottom:0;left:0;background:var(--accent);border-radius:8px 0 0 8px}
+.radar .rb i.u2{background:var(--line2)}
+.radar .rb u{position:absolute;top:-4px;bottom:-4px;width:0;border-left:2px dashed var(--red);text-decoration:none}
+.radar ul{margin:10px 0 0;padding-left:18px;font-size:13px;color:var(--muted)} .radar li{margin:3px 0}
+.gate{border:1.5px dashed var(--line2);padding:10px 12px;border-radius:12px;font-size:13px;margin-top:12px}
+footer{font-size:12.5px;color:var(--muted);display:flex;flex-direction:column;gap:8px;max-width:120ch}
+footer .chips{display:flex;gap:8px 16px;flex-wrap:wrap;align-items:center}
+@media (max-width:1180px){.pipe{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:1100px){.main{grid-template-columns:1fr}.lower{grid-template-columns:1fr 1fr}.lower>.panel:first-child{grid-column:1/-1}}
+@media (max-width:760px){.pipe{grid-template-columns:1fr 1fr}.pipe>.step:last-child{grid-column:1/-1}
+  .hero{min-height:340px}.hero::before{background:linear-gradient(180deg,rgba(6,26,38,.92) 0%,rgba(6,26,38,.78) 60%,rgba(6,26,38,.35) 100%)}
+  .lower{grid-template-columns:1fr}#map{height:500px}.prow{grid-template-columns:100px minmax(0,1fr) 58px}.axis{padding-left:120px;margin-right:70px}}
+@media (prefers-reduced-motion:no-preference){
+  .bar i,.fill i,.radar .rb i{transition:width .25s ease}
+  .ripple{animation:drift 18s linear infinite}
+  @keyframes drift{to{transform:translateX(120px)}}}
+</style></head>
+<body>
+<div class="wrap">
+<header class="hero">
+  <svg class="scene" viewBox="0 0 1200 300" preserveAspectRatio="xMaxYMax slice" aria-hidden="true" focusable="false">
+<defs>
+<linearGradient id="sky" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="208"><stop offset="0" stop-color="#071f2c"/><stop offset=".5" stop-color="#0f4d66"/><stop offset=".83" stop-color="#d88a5c"/><stop offset="1" stop-color="#f6bd6a"/></linearGradient>
+<linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c88b4"/><stop offset="1" stop-color="#0a3a52"/></linearGradient>
+<radialGradient id="glow"><stop offset="0" stop-color="#ffcf70" stop-opacity=".55"/><stop offset="1" stop-color="#ffcf70" stop-opacity="0"/></radialGradient>
+<pattern id="rip" width="120" height="26" patternUnits="userSpaceOnUse"><path d="M6 6h26M62 6h18M24 18h34M84 18h24" stroke="#fff" stroke-opacity=".16" stroke-width="2" stroke-linecap="round"/></pattern>
+</defs>
+<rect width="1200" height="300" fill="url(#sky)"/>
+<ellipse cx="300" cy="62" rx="120" ry="12" fill="#fff" opacity=".05"/><ellipse cx="520" cy="96" rx="170" ry="10" fill="#fff" opacity=".06"/><ellipse cx="960" cy="58" rx="150" ry="12" fill="#fff" opacity=".05"/>
+<circle cx="700" cy="188" r="64" fill="#ffd493" opacity=".25"/><circle cx="700" cy="188" r="28" fill="#ffe3b0"/>
+<path d="M0 206 Q12.9 194.4 25.9 206 Q41.3 195.7 56.8 206 Q71.4 190.7 86.0 206 Q96.8 188.3 107.7 206 Q118.4 189.6 129.1 206 Q140.0 195.4 150.9 206 Q164.7 182.9 178.4 206 Q189.7 193.1 201.1 206 Q216.4 180.9 231.7 206 Q246.6 190.2 261.5 206 Q279.5 196.1 297.5 206 Q314.6 192.0 331.7 206 Q343.2 194.9 354.8 206 Q367.6 183.1 380.4 206 Q392.2 187.1 404.0 206 Q419.4 190.6 434.8 206 Q449.4 195.8 464.1 206 Q475.0 193.4 485.8 206 Q501.5 189.7 517.2 206 Q530.1 187.0 543.0 206 Q556.9 191.8 570.8 206 Q587.4 185.1 604.0 206 Q616.3 187.2 628.6 206 Q643.1 182.1 657.6 206 Q673.7 192.0 689.8 206 Q707.8 194.9 725.9 206 Q739.5 184.1 753.2 206 Q764.8 188.6 776.4 206 Q787.1 185.6 797.8 206 Q814.2 187.2 830.5 206 Q847.7 191.6 865.0 206 Q880.8 186.9 896.6 206 Q911.5 189.2 926.5 206 Q943.4 180.9 960.4 206 Q974.5 185.7 988.6 206 Q999.4 185.0 1010.3 206 Q1025.8 180.1 1041.2 206 Q1058.0 192.1 1074.8 206 Q1088.2 185.6 1101.6 206 Q1112.2 189.1 1122.8 206 Q1134.5 194.9 1146.2 206 Q1157.1 183.9 1167.9 206 Q1179.4 192.7 1190.8 206 Q1204.2 182.2 1217.7 206 L1200 246 L0 246Z" fill="#17607c" opacity=".85"/>
+<path d="M0 208 Q8.5 196.4 17.0 208 Q28.3 191.4 39.6 208 Q52.5 191.6 65.4 208 Q75.1 196.8 84.7 208 Q94.9 191.4 105.0 208 Q118.8 199.9 132.5 208 Q141.6 199.0 150.6 208 Q160.0 196.0 169.4 208 Q181.0 198.6 192.5 208 Q200.5 196.8 208.6 208 Q218.8 195.1 229.0 208 Q242.7 193.6 256.4 208 Q267.5 194.5 278.6 208 Q290.7 201.1 302.7 208 Q316.1 192.6 329.5 208 Q342.8 192.4 356.0 208 Q366.4 197.0 376.7 208 Q385.4 194.3 394.0 208 Q402.3 200.9 410.7 208 Q420.0 199.8 429.2 208 Q439.3 201.1 449.3 208 Q457.3 199.9 465.3 208 Q473.9 197.4 482.5 208 Q490.7 191.5 498.8 208 Q510.5 200.0 522.2 208 Q531.7 197.6 541.2 208 Q551.4 200.3 561.6 208 Q574.7 190.1 587.8 208 Q598.6 196.0 609.4 208 Q617.9 200.5 626.4 208 Q636.5 198.6 646.5 208 Q659.5 199.8 672.5 208 Q680.6 190.6 688.7 208 Q699.9 200.0 711.1 208 Q722.3 201.4 733.6 208 Q744.8 190.3 755.9 208 Q769.1 193.6 782.3 208 Q791.9 197.4 801.4 208 Q810.4 192.7 819.4 208 Q830.6 192.6 841.8 208 Q851.8 199.1 861.8 208 Q874.7 190.2 887.5 208 Q900.6 192.3 913.8 208 Q926.7 193.0 939.6 208 Q948.9 195.6 958.3 208 Q968.4 201.4 978.6 208 Q986.7 198.4 994.9 208 Q1004.4 193.6 1014.0 208 Q1027.7 196.5 1041.5 208 Q1055.1 190.1 1068.7 208 Q1082.5 197.4 1096.2 208 Q1105.5 199.0 1114.8 208 Q1124.0 199.3 1133.2 208 Q1144.9 191.2 1156.7 208 Q1169.7 196.1 1182.8 208 Q1194.7 192.3 1206.6 208 L1200 248 L0 248Z" fill="#0e3d54" opacity="1"/>
+<rect x="0" y="196" width="418" height="10" fill="#c2d1d6"/><rect x="532" y="196" width="250" height="10" fill="#c2d1d6"/>
+<path d="M940 208 Q1000 172 1070 174 T1200 190 L1200 214 L940 214Z" fill="#0a2f42"/>
+<circle cx="1084" cy="156" r="78" fill="url(#glow)"/>
+<g transform="translate(120 212) scale(1.0)"><rect x="-17" y="-17" width="34" height="17" fill="#0a2f42"/><path d="M-22 -17 L0 -32 L22 -17Z" fill="#061f2b"/></g><g transform="translate(176 210) scale(0.8)"><rect x="-17" y="-17" width="34" height="17" fill="#0a2f42"/><path d="M-22 -17 L0 -32 L22 -17Z" fill="#061f2b"/><rect x="-4" y="-11" width="8" height="9" fill="#f6b95a" opacity=".95"/></g><g transform="translate(246 211) scale(0.9)"><rect x="-17" y="-17" width="34" height="17" fill="#0a2f42"/><path d="M-22 -17 L0 -32 L22 -17Z" fill="#061f2b"/></g><g transform="translate(318 209) scale(0.7)"><rect x="-17" y="-17" width="34" height="17" fill="#0a2f42"/><path d="M-22 -17 L0 -32 L22 -17Z" fill="#061f2b"/></g><g transform="translate(610 210) scale(0.75)"><rect x="-17" y="-17" width="34" height="17" fill="#0a2f42"/><path d="M-22 -17 L0 -32 L22 -17Z" fill="#061f2b"/></g><g transform="translate(660 211) scale(1.0)"><rect x="-17" y="-17" width="34" height="17" fill="#0a2f42"/><path d="M-22 -17 L0 -32 L22 -17Z" fill="#061f2b"/><rect x="-4" y="-11" width="8" height="9" fill="#f6b95a" opacity=".95"/></g><g transform="translate(736 209) scale(0.7)"><rect x="-17" y="-17" width="34" height="17" fill="#0a2f42"/><path d="M-22 -17 L0 -32 L22 -17Z" fill="#061f2b"/></g><g transform="translate(790 210) scale(0.8)"><rect x="-17" y="-17" width="34" height="17" fill="#0a2f42"/><path d="M-22 -17 L0 -32 L22 -17Z" fill="#061f2b"/></g><g transform="translate(880 208) scale(0.6)"><rect x="-17" y="-17" width="34" height="17" fill="#0a2f42"/><path d="M-22 -17 L0 -32 L22 -17Z" fill="#061f2b"/></g><g transform="translate(930 209) scale(0.7)"><rect x="-17" y="-17" width="34" height="17" fill="#0a2f42"/><path d="M-22 -17 L0 -32 L22 -17Z" fill="#061f2b"/><rect x="-4" y="-11" width="8" height="9" fill="#f6b95a" opacity=".95"/></g>
+<rect x="1040" y="144" width="86" height="34" fill="#e6eef0"/><rect x="1034" y="138" width="98" height="8" fill="#c4d3d8"/>
+<rect x="1048" y="154" width="10" height="12" fill="#ffcf70"/><rect x="1066" y="154" width="10" height="12" fill="#ffcf70"/><rect x="1084" y="154" width="10" height="12" fill="#ffcf70"/><rect x="1106" y="160" width="12" height="18" fill="#8aa4ae"/>
+<path d="M1083 138V104" stroke="#e6eef0" stroke-width="2"/><path d="M1083 105l24 7-24 8z" fill="#f6b95a"/>
+<rect x="0" y="206" width="1200" height="94" fill="url(#water)" opacity=".94"/>
+<rect x="106" y="216" width="28" height="14" fill="#071f2b" opacity=".22"/><rect x="162" y="216" width="28" height="10" fill="#071f2b" opacity=".22"/><rect x="232" y="216" width="28" height="12" fill="#071f2b" opacity=".22"/><rect x="646" y="216" width="28" height="14" fill="#071f2b" opacity=".22"/><rect x="776" y="216" width="28" height="10" fill="#071f2b" opacity=".22"/><rect x="655" y="214" width="90" height="2" rx="1" fill="#ffd493" opacity="0.5"/><rect x="665" y="221" width="70" height="2" rx="1" fill="#ffd493" opacity="0.45"/><rect x="640" y="229" width="120" height="2" rx="1" fill="#ffd493" opacity="0.4"/><rect x="670" y="238" width="60" height="2" rx="1" fill="#ffd493" opacity="0.35"/><rect x="650" y="247" width="100" height="2" rx="1" fill="#ffd493" opacity="0.3"/><rect x="675" y="258" width="50" height="2" rx="1" fill="#ffd493" opacity="0.25"/>
+<rect class="ripple" x="-120" y="206" width="1440" height="94" fill="url(#rip)"/>
+<circle cx="415" cy="198" r="3.2" fill="#ff5a47"/><circle cx="415" cy="198" r="10" fill="#ff5a47" opacity=".25"/>
+<circle cx="535" cy="198" r="3.2" fill="#ff5a47"/><circle cx="535" cy="198" r="10" fill="#ff5a47" opacity=".25"/>
+<path d="M14 300 Q18 274 22 256" stroke="#05202c" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M26 300 Q23 265 20 242" stroke="#05202c" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M38 300 Q43 278 48 264" stroke="#05202c" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M52 300 Q54 270 56 250" stroke="#05202c" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M1160 300 Q1156 272 1152 254" stroke="#05202c" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M1174 300 Q1177 264 1180 240" stroke="#05202c" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M1188 300 Q1186 277 1184 262" stroke="#05202c" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M1148 300 Q1151 280 1154 266" stroke="#05202c" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+</svg>
+  <div class="hero-copy">
+    <h1>Adaptive Flood Emergency Response and Resource Allocation System</h1>
+    <p class="sub">Prototype for Narowal district, Punjab. Flood extent from the UNOSAT Sentinel-1 analysis of 27–28 August 2025. Closes flooded roads, assigns zones to shelters, and re-plans when the flood picture changes.</p>
+    <p class="hero-line" id="hero-line">Loading the plan…</p>
+  </div>
+</header>
+<p class="note"><span><b>Prototype output.</b> Served by the project's API from results computed on real flood and road data. Shelter capacities are simulated, so the figures show how the method behaves, not what Narowal needs.</span></p>
+<div class="banner err" id="err" hidden></div>
+
+<section class="pipe" aria-label="Pipeline">
+  <div class="step"><canvas id="th1" aria-hidden="true"></canvas><div class="body"><span class="k">1 Flood extent</span><span class="v">UNOSAT, 27–28 Aug 2025</span><span class="o">Radar rule tested separately (see panel below)</span><span class="chip verified">verified</span></div></div>
+  <div class="step"><canvas id="th2" aria-hidden="true"></canvas><div class="body"><span class="k">2 Closure rule</span><span class="v" id="p2">–</span><span class="o">Bridges are never closed by the rule</span><span class="chip proposed">proposed</span></div></div>
+  <div class="step"><canvas id="th3" aria-hidden="true"></canvas><div class="body"><span class="k">3 Road network</span><span class="v">OpenStreetMap drive network</span><span class="o">Travel times from speed by road class</span><span class="chip assumed">assumed speeds</span></div></div>
+  <div class="step"><canvas id="th4" aria-hidden="true"></canvas><div class="body"><span class="k">4 Shelter plan</span><span class="v" id="p4">–</span><span class="o">Min-cost flow, HiGHS solver</span><span class="chip calculated">calculated</span></div></div>
+  <div class="step"><canvas id="th5" aria-hidden="true"></canvas><div class="body"><span class="k">5 Re-plan</span><span class="v">Keep, repair, re-solve, sticky</span><span class="o">Measured by people who must move</span><span class="chip calculated">calculated</span></div></div>
+</section>
+<div class="main">
+  <div class="panel mapbox">
+    <canvas id="map" aria-label="Map of Narowal showing flood extent, closed roads, shelters and demand zones"></canvas>
+    <div class="maptools">
+      <div class="tabs" role="group" aria-label="Map mode">
+        <button id="tab-assign" aria-pressed="true">Assignment</button>
+        <button id="tab-change" aria-pressed="false">Plan changes</button>
+        <button id="tab-cut" aria-pressed="false">Cut off</button>
+      </div>
+      <div class="layers">
+        <label><input type="checkbox" id="l-flood" checked> Flood</label>
+        <label><input type="checkbox" id="l-roads" checked> Roads</label>
+        <label><input type="checkbox" id="l-zones" checked> Zones</label>
+        <label><input type="checkbox" id="l-shel" checked> Shelters</label>
+      </div>
+    </div>
+    <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zfit" aria-label="Reset view" style="font-size:12px">⌂</button></div>
+    <div class="legend" id="legend"></div>
+    <div id="tip"></div>
+  </div>
+
+  <div class="side">
+    <div class="panel"><div class="pad">
+      <div class="ctl"><div class="lab"><span>Flood map source</span></div>
+        <div class="seg" role="radiogroup" aria-label="Flood map source">
+          <button role="radio" aria-checked="true">UNOSAT extent</button>
+          <button role="radio" aria-checked="false" disabled title="Not wired into the allocation. The radar rule is evaluated in the panel below.">Radar rule (not wired)</button>
+        </div></div>
+      <div class="ctl"><div class="lab"><span>Closure view</span><span class="chip proposed">proposed rules</span></div>
+        <div class="seg" role="radiogroup" id="seg-view" aria-label="Closure view">
+          <button role="radio" data-v="strict" aria-checked="true">Planner's view<br><small>strict rule</small></button>
+          <button role="radio" data-v="middle" aria-checked="false">Updated view<br><small>middle rule</small></button>
+        </div></div>
+      <div class="ctl" id="polctl"><div class="lab"><span>Re-planning policy</span></div>
+        <div class="seg col2" role="radiogroup" id="seg-pol" aria-label="Re-planning policy">
+          <button role="radio" data-p="C1" aria-checked="false">Keep plan</button>
+          <button role="radio" data-p="C1R" aria-checked="false">Keep + repair</button>
+          <button role="radio" data-p="G" aria-checked="false">Full re-solve</button>
+          <button role="radio" data-p="GS" aria-checked="true">Sticky re-solve</button>
+        </div></div>
+      <div class="ctl"><div class="lab"><span>Shelter capacity vs demand</span><span class="chip simulated">simulated</span></div>
+        <div class="seg" role="radiogroup" id="seg-slack" aria-label="Capacity slack">
+          <button role="radio" data-s="1.15" aria-checked="true">15% spare</button>
+          <button role="radio" data-s="1.0" aria-checked="false">No spare</button>
+        </div></div>
+    </div></div>
+    <div class="panel"><div class="pad">
+      <div class="kpis" id="kpis"></div>
+      <div class="read" id="read"></div>
+    </div></div>
+  </div>
+</div>
+
+<div class="lower">
+  <section class="panel"><div class="pad">
+    <h2>How each policy handles the update</h2>
+    <p style="margin:4px 0 10px;color:var(--muted);font-size:12.5px">Switching from the strict to the middle closure view on the same flood. Click a row to select it. <span class="chip simulated">simulated capacities</span></p>
+    <div class="key"><span style="--c:var(--line2)">forced by new closures</span><span style="--c:var(--amber)">avoidable extra moves</span></div>
+    <div class="pol" id="pol"></div>
+    <div class="axis" id="axis"></div>
+    <p class="axnote">Bar: people moved, % of those placed. Right: moved, then plan cost versus full re-solve.</p>
+    <p style="margin:12px 0 0;font-size:12.5px;color:var(--muted)" id="robust"></p>
+  </div></section>
+  <section class="panel"><div class="pad">
+    <h2>Shelter loads</h2>
+    <p style="margin:4px 0 8px;color:var(--muted);font-size:12.5px" id="shsub"></p>
+    <div class="shl" id="shl"></div>
+  </div></section>
+  <section class="panel radar"><div class="pad">
+    <h2>Flood mapping from radar</h2>
+    <p style="margin:4px 0 0;color:var(--muted);font-size:12.5px">A small U-Net was tested against a tuned change rule on 4 Punjab districts neither had seen. The model would be used only if it beat the rule by at least 0.05 IoU.</p>
+    <figure class="schem"><svg viewBox="0 0 312 92" role="img" aria-label="Schematic of the change rule: radar before the flood, radar on the flood date, and the pixels flagged as new water. Illustration only, not real data.">
+<defs><filter id="sp" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="4"/><feColorMatrix type="matrix" values=".33 .33 .33 0 0 .33 .33 .33 0 0 .33 .33 .33 0 0 0 0 0 0 1"/></filter>
+<clipPath id="c1"><rect x="0" y="0" width="92" height="64" rx="6"/></clipPath><clipPath id="c2"><rect x="110" y="0" width="92" height="64" rx="6"/></clipPath><clipPath id="c3"><rect x="220" y="0" width="92" height="64" rx="6"/></clipPath></defs>
+<g clip-path="url(#c1)"><rect width="92" height="64" fill="#9aa8ae"/><rect width="92" height="64" filter="url(#sp)" opacity=".55"/><path d="M-4 40 C20 30 40 48 62 36 S90 30 98 34" stroke="#1d2b32" stroke-width="5" fill="none"/></g>
+<g clip-path="url(#c2)"><rect x="110" width="92" height="64" fill="#9aa8ae"/><rect x="110" width="92" height="64" filter="url(#sp)" opacity=".55"/><path d="M106 40 C130 30 150 48 172 36 S200 30 208 34" stroke="#1d2b32" stroke-width="5" fill="none"/><path d="M118 18 q16 -8 30 2 t22 8 q6 10 -4 18 q-20 4 -40 -2 q-12 -8 -8 -26z M150 44 q18 -2 30 6 q-6 12 -26 8z" fill="#1d2b32" opacity=".92"/></g>
+<g clip-path="url(#c3)"><rect x="220" width="92" height="64" fill="#e8eff2"/><path d="M228 18 q16 -8 30 2 t22 8 q6 10 -4 18 q-20 4 -40 -2 q-12 -8 -8 -26z M260 44 q18 -2 30 6 q-6 12 -26 8z" fill="#2f86b8"/><path d="M216 40 C240 30 260 48 282 36 S310 30 318 34" stroke="#9aa8ae" stroke-width="5" fill="none" stroke-dasharray="3 3"/></g>
+<text x="46" y="80" text-anchor="middle" font-size="9.5" fill="currentColor">Dry weeks</text><text x="156" y="80" text-anchor="middle" font-size="9.5" fill="currentColor">Flood date</text><text x="266" y="80" text-anchor="middle" font-size="9.5" fill="currentColor">New water</text>
+<path d="M97 32h8m-3-3l3 3-3 3M207 32h8m-3-3l3 3-3 3" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<figcaption>How the rule works. A pixel counts as new flood water if it turns much darker and stays out of permanent rivers. Schematic, not real data.</figcaption></figure>
+    <div style="margin-top:12px;font-size:12.5px;display:flex;justify-content:space-between;gap:8px"><span>Tuned change rule, overlap with UNOSAT (IoU)</span><b class="num">0.73</b></div>
+    <div class="rb" aria-hidden="true"><i style="width:73.1%"></i><u style="left:78.1%"></u></div>
+    <div style="margin-top:10px;font-size:12.5px;display:flex;justify-content:space-between;gap:8px"><span>U-Net, mean of 3 seeds (IoU)</span><b class="num">0.61</b></div>
+    <div class="rb" aria-hidden="true"><i class="u2" style="width:60.6%"></i><u style="left:78.1%"></u></div>
+    <div style="display:flex;justify-content:space-between;font:11px var(--f-mono);color:var(--muted)"><span>0</span><span style="color:var(--red)">needs 0.78</span><span>1</span></div>
+    <ul>
+      <li>Rule per district: Sialkot 0.75, Hafizabad 0.77, Gujrat 0.65, Pakpattan 0.75</li>
+      <li>Both scored against UNOSAT polygons, which are themselves radar-derived: this is agreement, not accuracy</li>
+      <li>Rule thresholds and U-Net trained on the same 4 districts. One flood event; test districts neighbour training ones</li>
+    </ul>
+    <div class="gate"><span class="chip pending">gate not passed</span> The tuned rule is the flood mapper. The U-Net stays a tested alternative. The map above uses the UNOSAT extent.</div>
+  </div></section>
+</div>
+
+<footer>
+  <div class="chips"><span><span class="chip verified">verified</span> read from a source</span><span><span class="chip calculated">calculated</span> computed here</span><span><span class="chip proposed">proposed</span> project design choice</span><span><span class="chip assumed">assumed</span> or <span class="chip simulated">simulated</span> input, not measured</span></div>
+  <div id="foot">People to place are 5% of each zone's population, an assumption. Shelters are OpenStreetMap facilities and are not verified as usable. The "updated view" is a stricter-to-looser rule switch on one flood, not a later date. The map shows one capacity draw; the policy ranges come from three draws. No flood forecasting is done.</div>
+</footer>
+</div>
+
+<script>
+(async function(){
+const $=id=>document.getElementById(id);
+const fmt=n=>Math.round(n).toLocaleString('en-US'), pc=(n,d=1)=>n.toFixed(d)+'%';
+async function j(u){const r=await fetch(u);if(!r.ok)throw new Error(u+' returned '+r.status);return r.json()}
+const SL=['1.15','1.0'], PK=['C1','C1R','G','GS'];
+let R, PL={}, STT={};
+try{
+  let ST=null;try{R=await j('api/meta')}catch(_){const D=await j('data.json');R=D;ST=D.states}
+  const jobs=[];for(const s of SL){jobs.push(['strict','A',s]);for(const p of PK)jobs.push(['middle',p,s])}
+  const res=await Promise.all(jobs.map(([r,p,s])=>ST?ST[`${r}|${p}|${s}`]:j(`api/state?rule=${r}&policy=${p}&slack=${s}`)));
+  const n=R.zones.length;
+  jobs.forEach(([r,p,s],i)=>{const key=r==='strict'?'A':p,L=Array.from({length:n},()=>[]);
+    for(const [z,sh,v] of res[i].plan)L[z].push([sh,v]);
+    (PL[s]=PL[s]||{})[key]=L;(STT[s]=STT[s]||{})[key]=res[i]});
+}catch(e){
+  const el=$('err');el.hidden=false;
+  el.textContent='Cannot load data from the planner API ('+e.message+'). Start it from the project folder with: uvicorn api:app --app-dir src --port 8001, then open http://localhost:8001/ in this browser.';
+  return}
+
+const Zs=R.zones, NZ=Zs.length;
+const Z={lon:Zs.map(z=>z.lon),lat:Zs.map(z=>z.lat),pop:Zs.map(z=>z.pop),demand:Zs.map(z=>z.d),isoStrict:Zs.map(z=>z.isoS),isoMiddle:Zs.map(z=>z.isoM)};
+const SH=R.shelters, NS=SH.length, META=R.meta, DEM=META.counts.demand;
+const ROADS=R.roads.map(r=>[r.s,r.p]);
+let bx=[],by=[];for(const r of R.boundary)for(const q of r){bx.push(q[0]);by.push(q[1])}
+const minx=Math.min(...bx),maxx=Math.max(...bx),miny=Math.min(...by),maxy=Math.max(...by);
+const POL={C1:{n:'Keep plan',s:'Drop closed routes, no repair'},C1R:{n:'Keep + repair',s:'Keep plan, refill gaps only'},G:{n:'Full re-solve',s:'Best plan from scratch'},GS:{n:'Sticky re-solve',s:'Best plan that resists change'}};
+const POLN={C1:'Keep plan',C1R:'Keep + repair',G:'Full re-solve',GS:'Sticky re-solve'};
+const st={view:'strict',pol:'GS',slack:'1.15',tab:'assign',sel:-1,layers:{flood:1,roads:1,zones:1,shel:1}};
+
+// header strip from real numbers
+const cl=R.closures;
+$('p2').textContent=cl?`${cl.strict.closed_ways} road ways strict, ${cl.middle.closed_ways} middle`:`${ROADS.filter(r=>r[0]===2).length} segments strict, ${ROADS.filter(r=>r[0]>=1).length} middle`;
+$('p4').textContent=`${fmt(NZ)} zones, ${NS} shelters`;
+
+const cv=$('map'), ctx=cv.getContext('2d');
+let dpr=1,W=0,H=0,V={s:1,ox:0,oy:0};
+const kx=Math.cos((miny+maxy)/2*Math.PI/180);
+const px=lon=>(lon-minx)*kx*V.s+V.ox, py=lat=>(maxy-lat)*V.s+V.oy;
+function fit(){const w=(maxx-minx)*kx,h=maxy-miny,pad=24;V.s=Math.min((W-2*pad)/w,(H-2*pad)/h);V.ox=(W-w*V.s)/2;V.oy=(H-h*V.s)/2}
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
+const amt=(l,s)=>{for(const p of l)if(p[0]===s)return p[1];return 0};
+function main(l){let b=-1,m=0;for(const p of l)if(p[1]>m){m=p[1];b=p[0]}return b}
+function curKey(){return st.view==='strict'?'A':st.pol}
+function plan(){return PL[st.slack][curKey()]}
+function stat(){return STT[st.slack][curKey()]}
+function isoCount(){const f=st.view==='strict'?Z.isoStrict:Z.isoMiddle;let n=0,p=0;for(let z=0;z<NZ;z++)if(f[z]){n++;p+=Z.pop[z]}return [n,p]}
+function changeData(){
+  const P=PL[st.slack],X=P[st.pol],A=P.A,C=P.C1,f=new Array(NZ),av=new Array(NZ);
+  for(let z=0;z<NZ;z++){let a=0,m=0;for(const p of A[z]){a+=Math.max(0,p[1]-amt(C[z],p[0]));m+=Math.max(0,p[1]-amt(X[z],p[0]))}
+    f[z]=a;av[z]=Math.max(0,m-a)}
+  return {f,av}}
+function loads(P){const L=new Array(NS).fill(0);for(let z=0;z<NZ;z++)for(const p of P[z])L[p[0]]+=p[1];return L}
+const sc=i=>`hsl(${(i*137.508)%360} 58% ${css('--shelter-l')||'40%'})`;
+const sname=i=>SH[i].name||`Shelter ${i+1}`+(SH[i].kind?` (${SH[i].kind})`:'');
+let C={};
+function colors(){C={flood:css('--water'),land:css('--land'),bnd:css('--line2'),road:css('--road'),red:css('--red'),amber:css('--amber'),green:css('--green'),dim:css('--zone-dim'),ink:css('--ink'),surf:css('--surface'),acc:css('--accent'),fe:css('--water-edge')}}
+function ringPath(rings){ctx.beginPath();for(const r of rings){r.forEach((q,i)=>i?ctx.lineTo(px(q[0]),py(q[1])):ctx.moveTo(px(q[0]),py(q[1])));ctx.closePath()}}
+function draw(){
+  if(!W)return;colors();ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+  ctx.lineJoin='round';ctx.lineCap='round';
+  ringPath(R.boundary);ctx.save();ctx.shadowColor='rgba(8,32,46,.28)';ctx.shadowBlur=22;ctx.shadowOffsetY=6;ctx.fillStyle=C.land;ctx.fill();ctx.restore();ctx.strokeStyle=C.bnd;ctx.lineWidth=1.5;ctx.stroke();
+  if(st.layers.flood){ringPath(R.flood);ctx.globalAlpha=.88;ctx.fillStyle=C.flood;ctx.fill();ctx.globalAlpha=.7;ctx.strokeStyle=C.fe;ctx.lineWidth=.8;ctx.stroke();ctx.globalAlpha=1}
+  if(st.layers.roads){
+    const zz=Math.max(1,Math.min(2.2,V.s/9000));
+    const pass=(cls,col,w)=>{ctx.beginPath();for(const [s,pts] of ROADS){const eff=(s===1&&st.view==='strict')?0:s;if(eff!==cls)continue;pts.forEach((q,i)=>i?ctx.lineTo(px(q[0]),py(q[1])):ctx.moveTo(px(q[0]),py(q[1])))}
+      ctx.strokeStyle=col;ctx.lineWidth=w;ctx.stroke()};
+    pass(0,C.road,.8*zz);if(st.view==='middle')pass(1,C.amber,1.9*zz);pass(2,C.red,2.1*zz)}
+  const P=plan(),ch=st.tab==='change'&&st.view==='middle'?changeData():null;
+  if(st.layers.zones){
+    const iso=st.view==='strict'?Z.isoStrict:Z.isoMiddle;
+    for(let z=0;z<NZ;z++){
+      const x=px(Z.lon[z]),y=py(Z.lat[z]);if(x<-8||y<-8||x>W+8||y>H+8)continue;
+      const r=Math.min(5,1.5+Math.sqrt(Z.pop[z])/55)*Math.min(1.5,Math.max(.8,V.s/9000)),m=main(P[z]);let col=null,ring=false;
+      if(st.tab==='assign'){if(m<0){ring=true;col=C.red}else col=(st.sel>=0&&P[z].every(p=>p[0]!==st.sel))?C.dim:sc(m)}
+      else if(st.tab==='cut'){col=iso[z]?C.red:C.dim}
+      else{ if(st.view!=='middle'){col=C.dim} else if(ch.av[z]>0)col=C.amber; else if(ch.f[z]>0)col=C.red; else col=C.dim}
+      ctx.beginPath();ctx.arc(x,y,r,0,6.283);
+      if(ring){ctx.strokeStyle=col;ctx.lineWidth=1.4;ctx.stroke()}else{ctx.globalAlpha=(col===C.dim?.55:.95);ctx.fillStyle=col;ctx.fill();if(col!==C.dim){ctx.lineWidth=.7;ctx.strokeStyle=C.surf;ctx.stroke()}ctx.globalAlpha=1}}
+  }
+  if(st.layers.shel){const L=loads(P),mx=Math.max(...L,1);
+    for(let i=0;i<NS;i++){const s=SH[i];const x=px(s.lon),y=py(s.lat),r=5+9*Math.sqrt(L[i]/mx);
+      ctx.beginPath();ctx.moveTo(x,y-r);ctx.lineTo(x+r*.9,y+r*.7);ctx.lineTo(x-r*.9,y+r*.7);ctx.closePath();
+      ctx.fillStyle=(st.tab==='assign')?sc(i):C.green;ctx.fill();ctx.lineWidth=i===st.sel?3:1.4;ctx.strokeStyle=i===st.sel?C.ink:C.surf;ctx.stroke()}}
+}
+function legend(){const el=$('legend');
+  const road=`<span><i style="border-color:var(--road)"></i>Open road</span>`;
+  const cl2=st.view==='strict'?`<span><i style="border-color:var(--red)"></i>Closed (strict)</span>`:`<span><i style="border-color:var(--red)"></i>Closed (strict)</span><span><i style="border-color:var(--amber)"></i>Also closed (middle)</span>`;
+  const fl=`<span><i style="border-color:var(--water);border-top-width:8px"></i>Flood extent</span>`;
+  let z='';
+  if(st.tab==='assign')z=`<span><b style="background:linear-gradient(90deg,#c0612b,#2b8a6e,#4a63b8)"></b>Zone colour = assigned shelter</span><span><b style="border:1.5px solid var(--red)"></b>Zone with no shelter</span>`;
+  else if(st.tab==='cut')z=`<span><b style="background:var(--red)"></b>Zone with no open route to any shelter</span>`;
+  else z=st.view==='middle'?`<span><b style="background:var(--red)"></b>Must move (route closed)</span><span><b style="background:var(--amber)"></b>Moves only because of the policy</span>`:`<span style="color:var(--muted)">Switch to the updated view to see changes</span>`;
+  el.innerHTML=fl+road+cl2+z+`<span><b style="background:var(--green);clip-path:polygon(50% 0,100% 100%,0 100%)"></b>Shelter, size = people placed</span>`}
+function kpis(){
+  const [nz,np]=isoCount(),S0=stat(),unm=S0.unserved;
+  const html=(l,n,d)=>`<div><span class="l">${l}</span><span class="n">${n}</span><span class="d">${d}</span></div>`;
+  $('kpis').innerHTML=html('People to place',fmt(DEM),'5% of zone population, assumed')
+   +html('Cut off',fmt(np),`people living in ${nz} zones with no route`)
+   +html('Unserved',pc(100*unm/DEM),`${fmt(unm)} people, no capacity or route`)
+   +(st.view==='strict'?html('Re-plan moves','0','Plan in force, nothing to change yet'):html('People moved',pc(S0.moved_pct),`${pc(S0.avoidable_pct)} of those placed move needlessly`));
+  let t;
+  if(st.view==='strict')t=`This is the plan made under the strict closure rule: ${fmt(DEM-unm)} of ${fmt(DEM)} people placed. ${nz} zones have no open route to any shelter, so ${fmt(unm)} people stay unserved. Choose the updated view to see what happens when the middle rule closes more roads.`;
+  else{const base=`Under the middle rule ${nz} zones are cut off. <b>${POLN[st.pol]}</b> moves ${pc(S0.moved_pct)} of the people placed`;
+    t=st.pol==='C1'?`${base} (everyone whose route closed) and drops them, so unserved rises to ${fmt(unm)}.`
+     :st.pol==='C1R'?`${base}, only those whose routes closed, and costs ${pc(S0.cost_vs_G_pct,2)} more than a full re-solve.`
+     :st.pol==='G'?`${base}. ${pc(S0.avoidable_pct)} of the people placed are moved even though their route is still open.`
+     :`${base}, only ${pc(S0.avoidable_pct)} beyond those forced, for ${pc(S0.cost_vs_G_pct,2)} more cost than a full re-solve.`}
+  $('read').innerHTML=t}
+function policyChart(){
+  const el=$('pol'),SS=STT[st.slack],floor=SS.G.forced_pct;let h='';const MAX=60;
+  for(const k of PK){const r=SS[k],a=r.avoidable_pct,cv2=r.cost_vs_G_pct;
+    h+=`<button class="prow" role="radio" data-p="${k}" aria-checked="${st.pol===k&&st.view==='middle'}"><span class="nm">${POL[k].n}<small>${POL[k].s}</small></span>
+    <span class="bar" aria-label="${pc(r.moved_pct)} moved"><i style="width:${floor/MAX*100}%;background:var(--line2)"></i><i style="left:${floor/MAX*100}%;width:${a/MAX*100}%;background:var(--amber)"></i></span>
+    <span class="r">${pc(r.moved_pct)}<br><span style="color:var(--muted)">${cv2>=.005?'+'+pc(cv2,cv2<1?2:1):'best'}</span></span></button>`}
+  el.innerHTML=h+``;
+  $('axis').innerHTML='<span>0%</span><span>15%</span><span>30%</span><span>45%</span><span>60%</span>';
+  const sm=R.summary[st.slack],f1=a=>a.toFixed(1),rg=a=>f1(a[1])+'–'+f1(a[2]);
+  $('robust').innerHTML=`Across three capacity draws: full re-solve adds ${rg(sm.G.avoidable_pct)} points of avoidable moves, sticky re-solve ${rg(sm.GS.avoidable_pct)} points at ${a2(sm.GS.cost_vs_G_pct)}% extra cost, and keep + repair ${sm.C1R.avoidable_pct[2]<0.05?'no avoidable moves':rg(sm.C1R.avoidable_pct)+' points'} at ${a2(sm.C1R.cost_vs_G_pct)}% extra cost. The size of these gaps depends on the capacity draw.`;
+  el.querySelectorAll('.prow').forEach(b=>b.onclick=()=>{st.pol=b.dataset.p;st.view='middle';sync()})}
+function a2(a){return a[1].toFixed(2)+'–'+a[2].toFixed(2)}
+function shelters(){
+  const P=plan(),L=loads(P),cap=SH.map(s=>s.cap[st.slack]);
+  const idx=[...Array(NS).keys()].sort((a,b)=>L[b]-L[a]);
+  $('shsub').textContent=`${idx.filter(i=>L[i]>0).length} of ${NS} candidate shelters in use. Capacity is simulated.`;
+  $('shl').innerHTML=idx.map(i=>{const u=cap[i]?L[i]/cap[i]:0,full=u>=.98;
+    return `<button class="row" style="--c:${sc(i)}" data-i="${i}" aria-pressed="${st.sel===i}"><span class="t">${sname(i)}</span><span class="fill ${full?'full':''}"><i style="width:${Math.min(100,u*100)}%"></i></span><span class="m">${fmt(L[i])}/${fmt(cap[i])}</span></button>`}).join('');
+  $('shl').querySelectorAll('.row').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;st.sel=st.sel===i?-1:i;if(st.sel>=0&&st.tab!=='assign')setTab('assign');sync()})}
+function setTab(t){st.tab=t;for(const k of ['assign','change','cut'])$('tab-'+k).setAttribute('aria-pressed',k===t)}
+function sync(){
+  document.querySelectorAll('#seg-view button').forEach(b=>b.setAttribute('aria-checked',b.dataset.v===st.view));
+  document.querySelectorAll('#seg-slack button').forEach(b=>b.setAttribute('aria-checked',b.dataset.s===st.slack));
+  document.querySelectorAll('#seg-pol button').forEach(b=>{b.setAttribute('aria-checked',b.dataset.p===st.pol);b.disabled=st.view==='strict'});
+  $('polctl').style.opacity=st.view==='strict'?.55:1;
+  legend();kpis();policyChart();shelters();draw();thumbs()}
+document.querySelectorAll('#seg-view button').forEach(b=>b.onclick=()=>{st.view=b.dataset.v;if(st.view==='strict'&&st.tab==='change')setTab('assign');sync()});
+document.querySelectorAll('#seg-pol button').forEach(b=>b.onclick=()=>{st.pol=b.dataset.p;sync()});
+document.querySelectorAll('#seg-slack button').forEach(b=>b.onclick=()=>{st.slack=b.dataset.s;sync()});
+$('tab-assign').onclick=()=>{setTab('assign');sync()};$('tab-cut').onclick=()=>{setTab('cut');sync()};
+$('tab-change').onclick=()=>{setTab('change');if(st.view!=='middle')st.view='middle';sync()};
+for(const k of ['flood','roads','zones','shel'])$('l-'+k).onchange=e=>{st.layers[k]=e.target.checked?1:0;draw()};
+function resize(){const r=cv.getBoundingClientRect();dpr=window.devicePixelRatio||1;W=r.width;H=r.height;cv.width=W*dpr;cv.height=H*dpr;fit();draw();thumbs()}
+function zoomAt(f,cx,cy){V.ox=cx-(cx-V.ox)*f;V.oy=cy-(cy-V.oy)*f;V.s*=f;draw()}
+cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect();zoomAt(e.deltaY<0?1.2:1/1.2,e.clientX-r.left,e.clientY-r.top)},{passive:false});
+$('zin').onclick=()=>zoomAt(1.4,W/2,H/2);$('zout').onclick=()=>zoomAt(1/1.4,W/2,H/2);$('zfit').onclick=()=>{fit();draw()};
+let drag=null;const tip=$('tip');
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,ox:V.ox,oy:V.oy,m:false}});
+cv.addEventListener('pointermove',e=>{
+  const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;
+  if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>3)drag.m=true;if(drag.m){V.ox=drag.ox+dx;V.oy=drag.oy+dy;cv.classList.add('drag');tip.style.display='none';draw();return}}
+  const P=plan();let best=null,bd=100;
+  if(st.layers.shel)for(let i=0;i<NS;i++){const d=(px(SH[i].lon)-mx)**2+(py(SH[i].lat)-my)**2;if(d<bd&&d<144){bd=d;best={t:'s',i}}}
+  if(!best&&st.layers.zones)for(let z=0;z<NZ;z++){const d=(px(Z.lon[z])-mx)**2+(py(Z.lat[z])-my)**2;if(d<bd&&d<64){bd=d;best={t:'z',i:z}}}
+  if(!best){tip.style.display='none';return}
+  let h;
+  if(best.t==='s'){const L=loads(P)[best.i];h=`<b>${sname(best.i)}</b><br>Placed ${fmt(L)} of ${fmt(SH[best.i].cap[st.slack])} (simulated capacity)`}
+  else{const z=best.i,l=P[z];h=`<b>Zone</b>: ${fmt(Z.pop[z])} people, ${fmt(Z.demand[z])} to place<br>`+(l.length?l.map(p=>`${fmt(p[1])} to ${sname(p[0])}`).join('<br>'):'<span style="color:var(--amber)">No shelter assigned</span>')+((st.view==='strict'?Z.isoStrict:Z.isoMiddle)[z]?'<br>Cut off by closed roads':'')}
+  tip.innerHTML=h;tip.style.display='block';const bw=cv.parentElement.getBoundingClientRect();tip.style.left=Math.min(mx+12,bw.width-250)+'px';tip.style.top=Math.min(my+12,bw.height-70)+'px'});
+cv.addEventListener('pointerup',()=>{drag=null;cv.classList.remove('drag')});
+cv.addEventListener('pointerleave',()=>{tip.style.display='none'});
+window.addEventListener('resize',resize);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{legend();shelters();draw();thumbs()});
+new MutationObserver(()=>{shelters();draw();thumbs()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+// headline sentence from the real numbers
+const isoP=f=>{let p=0;for(let z=0;z<NZ;z++)if(f[z])p+=Z.pop[z];return p};
+$('hero-line').innerHTML=`Closing flooded roads leaves <b>${fmt(isoP(Z.isoStrict))}</b> people in zones with no route to any shelter under the strict rule, and <b>${fmt(isoP(Z.isoMiddle))}</b> under the middle rule.`;
+
+// small maps in the pipeline strip, drawn from the same data as the big map
+function thumbs(){colors();
+  const k=Math.cos((miny+maxy)/2*Math.PI/180),bw=(maxx-minx)*k,bh=maxy-miny;
+  const mk=(id,fn)=>{const c=$(id);if(!c)return;const w=c.clientWidth,h=c.clientHeight;if(!w||!h)return;
+    const d=window.devicePixelRatio||1;c.width=w*d;c.height=h*d;const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);
+    const pad=8,s=Math.min((w-2*pad)/bw,(h-2*pad)/bh),ox=(w-bw*s)/2,oy=(h-bh*s)/2;
+    const X=lon=>(lon-minx)*k*s+ox,Y=lat=>(maxy-lat)*s+oy;
+    const ring=rs=>{g.beginPath();for(const r of rs){r.forEach((q,i)=>i?g.lineTo(X(q[0]),Y(q[1])):g.moveTo(X(q[0]),Y(q[1])));g.closePath()}};
+    g.lineJoin='round';g.lineCap='round';
+    ring(R.boundary);g.fillStyle=C.land;g.fill();
+    fn(g,X,Y,ring);
+    ring(R.boundary);g.strokeStyle=C.bnd;g.lineWidth=1;g.stroke()};
+  const roads=(g,X,Y,sel,col,w)=>{g.beginPath();for(const [s,pts] of ROADS){if(!sel(s))continue;pts.forEach((q,i)=>i?g.lineTo(X(q[0]),Y(q[1])):g.moveTo(X(q[0]),Y(q[1])))}g.strokeStyle=col;g.lineWidth=w;g.stroke()};
+  const dots=(g,X,Y,colorOf,r)=>{for(let z=0;z<NZ;z++){const c=colorOf(z);if(!c)continue;g.beginPath();g.arc(X(Z.lon[z]),Y(Z.lat[z]),r,0,6.283);g.fillStyle=c;g.fill()}};
+  const P=plan();
+  mk('th1',(g,X,Y,ring)=>{ring(R.flood);g.fillStyle=C.flood;g.fill();g.strokeStyle=C.fe;g.lineWidth=.6;g.stroke()});
+  mk('th3',(g,X,Y)=>roads(g,X,Y,()=>true,C.road,.45));
+  mk('th2',(g,X,Y)=>{roads(g,X,Y,s=>s===0||(s===1&&st.view==='strict'),C.road,.3);
+    if(st.view==='middle')roads(g,X,Y,s=>s===1,C.amber,.9);roads(g,X,Y,s=>s===2,C.red,1.1)});
+  mk('th4',(g,X,Y)=>{dots(g,X,Y,z=>{const m=main(P[z]);return m<0?C.red:sc(m)},1.25);
+    for(let i=0;i<NS;i++){const x=X(SH[i].lon),y=Y(SH[i].lat);g.beginPath();g.moveTo(x,y-4.5);g.lineTo(x+4,y+3);g.lineTo(x-4,y+3);g.closePath();g.fillStyle=C.green;g.fill();g.lineWidth=1;g.strokeStyle=C.surf;g.stroke()}});
+  const ch=changeData();
+  mk('th5',(g,X,Y)=>dots(g,X,Y,z=>ch.av[z]>0?C.amber:ch.f[z]>0?C.red:C.dim,1.3));
+}
+sync();resize();
+})();
+</script>
+</body></html>
