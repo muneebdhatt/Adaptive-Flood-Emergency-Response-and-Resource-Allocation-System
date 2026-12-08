@@ -121,7 +121,7 @@ footer .chips{display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center}
 <div class="banner err" id="err" hidden></div>
 
 <section class="pipe" aria-label="Pipeline">
-  <div><span class="k">1 Flood extent</span><span class="v">UNOSAT, 27–28 Aug 2025</span><span class="o">Radar model (WP6) will plug in here</span><span><span class="chip verified">verified</span></span></div>
+  <div><span class="k">1 Flood extent</span><span class="v">UNOSAT, 27–28 Aug 2025</span><span class="o">Radar rule tested separately (see panel below)</span><span><span class="chip verified">verified</span></span></div>
   <div><span class="k">2 Closure rule</span><span class="v" id="p2">–</span><span class="o">Bridges are never closed by the rule</span><span><span class="chip proposed">proposed</span></span></div>
   <div><span class="k">3 Road network</span><span class="v">OpenStreetMap drive network</span><span class="o">Travel times from speed by road class</span><span><span class="chip assumed">assumed speeds</span></span></div>
   <div><span class="k">4 Shelter plan</span><span class="v" id="p4">–</span><span class="o">Min-cost flow, HiGHS solver</span><span><span class="chip calculated">calculated</span></span></div>
@@ -154,7 +154,7 @@ footer .chips{display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center}
       <div class="ctl"><div class="lab"><span>Flood map source</span></div>
         <div class="seg" role="radiogroup" aria-label="Flood map source">
           <button role="radio" aria-checked="true">UNOSAT extent</button>
-          <button role="radio" aria-checked="false" disabled title="Radar flood-mapping model is work package 6">Radar model (WP6)</button>
+          <button role="radio" aria-checked="false" disabled title="Not wired into the allocation. The radar rule is evaluated in the panel below.">Radar rule (not wired)</button>
         </div></div>
       <div class="ctl"><div class="lab"><span>Closure view</span><span class="chip proposed">proposed rules</span></div>
         <div class="seg" role="radiogroup" id="seg-view" aria-label="Closure view">
@@ -197,16 +197,18 @@ footer .chips{display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center}
   </div></section>
   <section class="panel radar"><div class="pad">
     <h2>Flood mapping from radar</h2>
-    <p style="margin:4px 0 0;color:var(--muted);font-size:12.5px">A small U-Net would map floods from Sentinel-1 radar. It is used only if it beats a simple change rule on districts it never saw.</p>
-    <div style="margin-top:12px;font-size:12.5px;display:flex;justify-content:space-between;gap:8px"><span>Change rule, overlap with UNOSAT (IoU)</span><b class="num">0.64</b></div>
-    <div class="rb" aria-hidden="true"><i style="width:64.3%"></i><u style="left:69.3%"></u></div>
-    <div style="display:flex;justify-content:space-between;font:11px var(--f-mono);color:var(--muted)"><span>0</span><span style="color:var(--red)">needs 0.69</span><span>1</span></div>
+    <p style="margin:4px 0 0;color:var(--muted);font-size:12.5px">A small U-Net was tested against a tuned change rule on 4 Punjab districts neither had seen. The model would be used only if it beat the rule by at least 0.05 IoU.</p>
+    <div style="margin-top:12px;font-size:12.5px;display:flex;justify-content:space-between;gap:8px"><span>Tuned change rule, overlap with UNOSAT (IoU)</span><b class="num">0.73</b></div>
+    <div class="rb" aria-hidden="true"><i style="width:73.1%"></i><u style="left:78.1%"></u></div>
+    <div style="margin-top:10px;font-size:12.5px;display:flex;justify-content:space-between;gap:8px"><span>U-Net, mean of 3 seeds (IoU)</span><b class="num">0.61</b></div>
+    <div class="rb" aria-hidden="true"><i style="width:60.6%"></i><u style="left:78.1%"></u></div>
+    <div style="display:flex;justify-content:space-between;font:11px var(--f-mono);color:var(--muted)"><span>0</span><span style="color:var(--red)">needs 0.78</span><span>1</span></div>
     <ul>
-      <li>Rule precision 0.94, recall 0.67</li>
-      <li>One window near Sialkot, from the earlier prototype</li>
-      <li>No trained model result yet</li>
+      <li>Rule per district: Sialkot 0.75, Hafizabad 0.77, Gujrat 0.65, Pakpattan 0.75</li>
+      <li>Both scored against UNOSAT polygons, which are themselves radar-derived: this is agreement, not accuracy</li>
+      <li>Rule thresholds and U-Net trained on the same 4 districts. One flood event; test districts neighbour training ones</li>
     </ul>
-    <div class="gate"><span class="chip pending">gate not passed</span> The rule stays as the fallback. Gate: model IoU on held-out districts at least 0.05 above the rule.</div>
+    <div class="gate"><span class="chip pending">gate not passed</span> The tuned rule is the flood mapper. The U-Net stays a tested alternative. The map above uses the UNOSAT extent.</div>
   </div></section>
 </div>
 
@@ -334,7 +336,7 @@ function policyChart(){
   el.innerHTML=h+`<div style="font-size:11.5px;color:var(--muted);padding:8px 6px 0;display:grid;grid-template-columns:120px 1fr 64px;gap:10px"><span></span><span>Bar: people moved, % of those placed. Right: moved, then plan cost versus full re-solve.</span><span></span></div>`;
   $('axis').innerHTML='<span>0%</span><span>15%</span><span>30%</span><span>45%</span><span>60%</span>';
   const sm=R.summary[st.slack],f1=a=>a.toFixed(1),rg=a=>f1(a[1])+'–'+f1(a[2]);
-  $('robust').innerHTML=`Across three capacity draws: full re-solve adds ${rg(sm.G.avoidable_pct)} points of avoidable moves, sticky re-solve ${rg(sm.GS.avoidable_pct)} points at ${a2(sm.GS.cost_vs_G_pct)}% extra cost, and keep + repair ${rg(sm.C1R.avoidable_pct)} points at ${a2(sm.C1R.cost_vs_G_pct)}% extra cost. The size of these gaps depends on the capacity draw.`;
+  $('robust').innerHTML=`Across three capacity draws: full re-solve adds ${rg(sm.G.avoidable_pct)} points of avoidable moves, sticky re-solve ${rg(sm.GS.avoidable_pct)} points at ${a2(sm.GS.cost_vs_G_pct)}% extra cost, and keep + repair ${sm.C1R.avoidable_pct[2]<0.05?'no avoidable moves':rg(sm.C1R.avoidable_pct)+' points'} at ${a2(sm.C1R.cost_vs_G_pct)}% extra cost. The size of these gaps depends on the capacity draw.`;
   el.querySelectorAll('.prow').forEach(b=>b.onclick=()=>{st.pol=b.dataset.p;st.view='middle';sync()})}
 function a2(a){return a[1].toFixed(2)+'–'+a[2].toFixed(2)}
 function shelters(){
