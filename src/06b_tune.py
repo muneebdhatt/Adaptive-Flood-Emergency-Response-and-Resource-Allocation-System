@@ -29,7 +29,7 @@ def iou(n, thr, dark):
     p = (((dA < thr) & (aA < dark)) | ((dD < thr) & (aD < dark))) & stat
     return (p & t).sum() / max((p | t).sum(), 1)
 
-thrs, darks = range(-200, -650, -50), range(-1000, -1800, -100)
+thrs, darks = range(-50, -450, -25), range(-1200, -2300, -100)
 best, bs = None, -1
 for thr, dark in itertools.product(thrs, darks):
     s = np.mean([iou(n, thr, dark) for n in train])
@@ -46,3 +46,5 @@ for grp in ("train", "TEST"):
 json.dump({"best_drop_db": best[0] / 100, "best_dark_db": best[1] / 100,
            "rows": [dict(district=a, split=b, untuned=float(c), tuned=float(d)) for a, b, c, d in rows]},
           open("out/step6b_tuned.json", "w"), indent=1)
+
+

@@ -1,54 +1,54 @@
 {
- "best_drop_db": -2.0,
+ "best_drop_db": -1.75,
  "best_dark_db": -16.0,
  "rows": [
   {
    "district": "Narowal",
    "split": "train",
    "untuned": 0.753023748182979,
-   "tuned": 0.7750827155877459
+   "tuned": 0.7760397038137955
   },
   {
    "district": "Okara",
    "split": "train",
    "untuned": 0.5867263728251095,
-   "tuned": 0.7232943815899082
+   "tuned": 0.7226456034505571
   },
   {
    "district": "Mandi Bahauddin",
    "split": "train",
    "untuned": 0.6569400167477119,
-   "tuned": 0.6505045753390903
+   "tuned": 0.6477627856687945
   },
   {
    "district": "Kasur",
    "split": "train",
    "untuned": 0.5456644941225354,
-   "tuned": 0.6298200514138818
+   "tuned": 0.6330120083728104
   },
   {
    "district": "Sialkot",
    "split": "TEST",
    "untuned": 0.7343136539610303,
-   "tuned": 0.751906277240901
+   "tuned": 0.7536367452460101
   },
   {
    "district": "Hafizabad",
    "split": "TEST",
    "untuned": 0.7671794437060429,
-   "tuned": 0.7732670498679509
+   "tuned": 0.7715878558250684
   },
   {
    "district": "Gujrat",
    "split": "TEST",
    "untuned": 0.6181296300526103,
-   "tuned": 0.651696339414014
+   "tuned": 0.6503450223961906
   },
   {
    "district": "Pakpattan",
    "split": "TEST",
    "untuned": 0.6298535838295288,
-   "tuned": 0.7488999564817949
+   "tuned": 0.7492582714779945
   }
  ]
 }
