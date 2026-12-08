@@ -1,0 +1,30 @@
+{
+ "train": [
+  "Narowal",
+  "Okara",
+  "Mandi Bahauddin",
+  "Kasur"
+ ],
+ "test": [
+  "Sialkot",
+  "Hafizabad",
+  "Gujrat",
+  "Pakpattan"
+ ],
+ "rule_test_mean_iou": 0.7312069737363159,
+ "gate_iou": 0.781206973736316,
+ "rule_drop_db": -1.75,
+ "rule_dark_db": -16.0,
+ "channels": [
+  "a_before",
+  "a_after",
+  "a_diff",
+  "a_valid",
+  "d_before",
+  "d_after",
+  "d_diff",
+  "d_valid",
+  "water_occ",
+  "slope"
+ ]
+}
