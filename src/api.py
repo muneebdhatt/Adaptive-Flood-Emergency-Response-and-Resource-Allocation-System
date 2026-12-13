@@ -25,3 +25,10 @@ def state(rule: str = "middle", policy: str = "GS", slack: float = 1.15):
     if key not in DATA["states"]:
         raise HTTPException(404, f"no precomputed result for {key}")
     return DATA["states"][key]
+
+@app.get("/timeline.json")
+def timeline():
+    # made by 08b_timeline.py; the page falls back to the one-flood replay when this file is missing
+    if not os.path.exists("out/timeline.json"):
+        raise HTTPException(404, "run src/08a_timeline_masks.py and src/08b_timeline.py first")
+    return FileResponse("out/timeline.json", media_type="application/json")

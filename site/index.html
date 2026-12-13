@@ -140,6 +140,52 @@ footer .chips{display:flex;gap:8px 16px;flex-wrap:wrap;align-items:center}
   .bar i,.fill i,.radar .rb i{transition:width .25s ease}
   .ripple{animation:drift 18s linear infinite}
   @keyframes drift{to{transform:translateX(120px)}}}
+
+/* replay */
+.step{transition:box-shadow .2s ease}
+.step.on{box-shadow:inset 0 0 0 2px var(--accent)}
+.replay>.pad{padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+.mapbox{scroll-margin-top:10px}
+.rp-head{display:flex;flex-direction:column;gap:10px;min-width:0}
+.rp-sub{margin:0;font-size:13px;color:var(--muted)}
+.rp-btns{display:flex;gap:8px;flex-wrap:wrap}
+.rp-btns button{font:600 13.5px var(--f-body);min-height:40px;padding:0 16px;border-radius:10px;cursor:pointer;border:1px solid var(--line2);background:var(--surface);color:var(--ink)}
+.rp-btns button:hover:not(:disabled){background:var(--surface2)}
+.rp-btns button:disabled{opacity:.45;cursor:not-allowed}
+.rp-btns button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.rp-btns .rp-play{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);min-width:132px}
+.rp-btns .rp-play:hover:not(:disabled){background:var(--accent);filter:brightness(1.08)}
+.rp-prog{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px}
+.rp-prog i{height:6px;border-radius:3px;background:var(--surface2)}
+.rp-prog i.done{background:var(--accent)}
+.rp-prog i.active{box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 35%,transparent)}
+.rp-meta{display:flex;gap:10px;align-items:center;font-size:12.5px;color:var(--muted);flex-wrap:wrap}
+.rp-log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px;max-height:200px;overflow:auto;min-width:0}
+.rp-log li{position:relative;padding-left:24px;display:flex;flex-direction:column;gap:1px;font-size:13.5px;line-height:1.42}
+.rp-log li b{font-weight:650}
+.rp-log li span{color:var(--muted)}
+.rp-log li:before{content:"✓";position:absolute;left:0;top:2px;width:15px;height:15px;border-radius:50%;background:var(--green);color:var(--accent-ink);font:700 9.5px/15px var(--f-body);text-align:center}
+.rp-log li.work:before{content:"";background:none;border:2px solid var(--line2);width:11px;height:11px;left:2px;top:3px}
+.rp-log li.work b{color:var(--muted);font-weight:600}
+.rp-log li.idle{padding-left:0;color:var(--muted)}
+.rp-log li.idle:before{display:none}
+@media (max-width:1100px){.rp-sub{display:none}.rp-log{max-height:112px}}
+@media (prefers-reduced-motion:no-preference){
+  .rp-log li.work b:after{content:"";display:inline-block;width:11px;height:11px;margin-left:8px;border:2px solid var(--line2);border-top-color:var(--accent);border-radius:50%;vertical-align:-1px;animation:rpspin .8s linear infinite}
+  @keyframes rpspin{to{transform:rotate(360deg)}}}
+
+/* flood timeline */
+@media(max-width:700px){.legend{flex-direction:row;flex-wrap:wrap;gap:3px 10px;font-size:11px;padding:7px 9px;right:12px}}
+.tl-strip{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;align-items:end}
+.tl-strip button{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 2px 5px;border-radius:9px;min-width:0;text-align:center}
+.tl-strip button:hover{background:var(--surface2)}
+.tl-strip button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tl-strip .tb{display:flex;align-items:flex-end;width:100%;height:46px;border-bottom:1.5px solid var(--line2)}
+.tl-strip .tb i{display:block;width:100%;background:var(--water);border-radius:4px 4px 0 0;min-height:3px}
+.tl-strip b{font:650 11.5px var(--f-body);color:var(--ink);white-space:nowrap}
+.tl-strip small{font-size:10.5px;color:var(--muted);white-space:nowrap}
+.tl-strip button.on{background:var(--surface2);box-shadow:inset 0 0 0 1.5px var(--accent)}
+.tl-strip button.on .tb i{background:var(--accent)}
 </style></head>
 <body>
 <div class="wrap">
@@ -172,15 +218,15 @@ footer .chips{display:flex;gap:8px 16px;flex-wrap:wrap;align-items:center}
 </svg>
   <div class="hero-copy">
     <h1>Adaptive Flood Emergency Response and Resource Allocation System</h1>
-    <p class="sub">Prototype for Narowal district, Punjab. Flood extent from the UNOSAT Sentinel-1 analysis of 27–28 August 2025. Closes flooded roads, assigns zones to shelters, and re-plans when the flood picture changes.</p>
+    <p class="sub" id="hero-sub">Prototype for Narowal district, Punjab. Flood extent from the UNOSAT Sentinel-1 analysis of 27–28 August 2025. Closes flooded roads, assigns zones to shelters, and re-plans when the flood picture changes.</p>
     <p class="hero-line" id="hero-line">Loading the plan…</p>
   </div>
 </header>
-<p class="note"><span><b>Prototype output.</b> Served by the project's API from results computed on real flood and road data. Shelter capacities are simulated, so the figures show how the method behaves, not what Narowal needs.</span></p>
+<p class="note"><span><b>Prototype output.</b> Results computed in advance from real flood and road data. The static map uses the UNOSAT extent; the timeline replay uses the radar rule on each Sentinel-1 pass. Shelter capacities are simulated, so the figures show how the method behaves, not what Narowal needs.</span></p>
 <div class="banner err" id="err" hidden></div>
 
 <section class="pipe" aria-label="Pipeline">
-  <div class="step"><canvas id="th1" aria-hidden="true"></canvas><div class="body"><span class="k">1 Flood extent</span><span class="v">UNOSAT, 27–28 Aug 2025</span><span class="o">Radar rule tested separately (see panel below)</span><span class="chip verified">verified</span></div></div>
+  <div class="step"><canvas id="th1" aria-hidden="true"></canvas><div class="body"><span class="k">1 Flood extent</span><span class="v" id="c1v">UNOSAT, 27–28 Aug 2025</span><span class="o" id="c1o">Radar rule tested separately (see panel below)</span><span class="chip verified" id="c1c">verified</span></div></div>
   <div class="step"><canvas id="th2" aria-hidden="true"></canvas><div class="body"><span class="k">2 Closure rule</span><span class="v" id="p2">–</span><span class="o">Bridges are never closed by the rule</span><span class="chip proposed">proposed</span></div></div>
   <div class="step"><canvas id="th3" aria-hidden="true"></canvas><div class="body"><span class="k">3 Road network</span><span class="v">OpenStreetMap drive network</span><span class="o">Travel times from speed by road class</span><span class="chip assumed">assumed speeds</span></div></div>
   <div class="step"><canvas id="th4" aria-hidden="true"></canvas><div class="body"><span class="k">4 Shelter plan</span><span class="v" id="p4">–</span><span class="o">Min-cost flow, HiGHS solver</span><span class="chip calculated">calculated</span></div></div>
@@ -208,11 +254,29 @@ footer .chips{display:flex;gap:8px 16px;flex-wrap:wrap;align-items:center}
   </div>
 
   <div class="side">
+<section class="panel replay" id="replay" aria-label="Replay the response">
+  <div class="pad">
+    <div class="rp-head">
+      <h2>Replay the response</h2>
+      <p class="rp-sub">Steps through one decision cycle on the August 2025 flood, from the flood extent to the revised plan. It uses results computed in advance, so it is a replay and not live data.</p>
+      <div class="rp-btns">
+        <button class="rp-play" id="rp-play" type="button">Play replay</button>
+        <button id="rp-prev" type="button" disabled>Back</button>
+        <button id="rp-next" type="button">Next step</button>
+        <button id="rp-exit" type="button" hidden>Exit replay</button>
+      </div>
+      <div class="rp-prog" id="rp-prog" aria-hidden="true"></div>
+      <div class="tl-strip" id="tl-strip" role="group" aria-label="Flood passes: jump to a date" hidden></div>
+      <div class="rp-meta"><span id="rp-step">Not started</span><span class="chip">precomputed replay</span></div>
+    </div>
+    <ol class="rp-log" id="rp-log" aria-live="polite"><li class="idle">Press Play to watch the system work through the flood, from closing roads to re-planning.</li></ol>
+  </div>
+</section>
     <div class="panel"><div class="pad">
       <div class="ctl"><div class="lab"><span>Flood map source</span></div>
         <div class="seg" role="radiogroup" aria-label="Flood map source">
-          <button role="radio" aria-checked="true">UNOSAT extent</button>
-          <button role="radio" aria-checked="false" disabled title="Not wired into the allocation. The radar rule is evaluated in the panel below.">Radar rule (not wired)</button>
+          <button role="radio" aria-checked="true" id="src-u">UNOSAT extent</button>
+          <button role="radio" aria-checked="false" disabled id="src-r" title="Not wired into the static view. The radar rule is evaluated in the panel below.">Radar rule (not wired)</button>
         </div></div>
       <div class="ctl"><div class="lab"><span>Closure view</span><span class="chip proposed">proposed rules</span></div>
         <div class="seg" role="radiogroup" id="seg-view" aria-label="Closure view">
@@ -241,12 +305,12 @@ footer .chips{display:flex;gap:8px 16px;flex-wrap:wrap;align-items:center}
 
 <div class="lower">
   <section class="panel"><div class="pad">
-    <h2>How each policy handles the update</h2>
-    <p style="margin:4px 0 10px;color:var(--muted);font-size:12.5px">Switching from the strict to the middle closure view on the same flood. Click a row to select it. <span class="chip simulated">simulated capacities</span></p>
+    <h2 id="pol-h">How each policy handles the update</h2>
+    <p id="pol-p" style="margin:4px 0 10px;color:var(--muted);font-size:12.5px">Switching from the strict to the middle closure view on the same flood. Click a row to select it. <span class="chip simulated">simulated capacities</span></p>
     <div class="key"><span style="--c:var(--line2)">forced by new closures</span><span style="--c:var(--amber)">avoidable extra moves</span></div>
     <div class="pol" id="pol"></div>
     <div class="axis" id="axis"></div>
-    <p class="axnote">Bar: people moved, % of those placed. Right: moved, then plan cost versus full re-solve.</p>
+    <p class="axnote" id="pol-n">Bar: people moved, % of those placed. Right: moved, then plan cost versus full re-solve.</p>
     <p style="margin:12px 0 0;font-size:12.5px;color:var(--muted)" id="robust"></p>
   </div></section>
   <section class="panel"><div class="pad">
@@ -292,7 +356,7 @@ const $=id=>document.getElementById(id);
 const fmt=n=>Math.round(n).toLocaleString('en-US'), pc=(n,d=1)=>n.toFixed(d)+'%';
 async function j(u){const r=await fetch(u);if(!r.ok)throw new Error(u+' returned '+r.status);return r.json()}
 const SL=['1.15','1.0'], PK=['C1','C1R','G','GS'];
-let R, PL={}, STT={};
+let R, PL={}, STT={}, TL=null;
 try{
   let ST=null;try{R=await j('api/meta')}catch(_){const D=await j('data.json');R=D;ST=D.states}
   const jobs=[];for(const s of SL){jobs.push(['strict','A',s]);for(const p of PK)jobs.push(['middle',p,s])}
@@ -301,6 +365,7 @@ try{
   jobs.forEach(([r,p,s],i)=>{const key=r==='strict'?'A':p,L=Array.from({length:n},()=>[]);
     for(const [z,sh,v] of res[i].plan)L[z].push([sh,v]);
     (PL[s]=PL[s]||{})[key]=L;(STT[s]=STT[s]||{})[key]=res[i]});
+  try{TL=await j('timeline.json');if(!TL||!TL.steps||!TL.steps.length)TL=null}catch(_){TL=null}
 }catch(e){
   const el=$('err');el.hidden=false;
   el.textContent='Cannot load data from the planner API ('+e.message+'). Start it from the project folder with: uvicorn api:app --app-dir src --port 8001, then open http://localhost:8001/ in this browser.';
@@ -315,6 +380,8 @@ const minx=Math.min(...bx),maxx=Math.max(...bx),miny=Math.min(...by),maxy=Math.m
 const POL={C1:{n:'Keep plan',s:'Drop closed routes, no repair'},C1R:{n:'Keep + repair',s:'Keep plan, refill gaps only'},G:{n:'Full re-solve',s:'Best plan from scratch'},GS:{n:'Sticky re-solve',s:'Best plan that resists change'}};
 const POLN={C1:'Keep plan',C1R:'Keep + repair',G:'Full re-solve',GS:'Sticky re-solve'};
 const st={view:'strict',pol:'GS',slack:'1.15',tab:'assign',sel:-1,layers:{flood:1,roads:1,zones:1,shel:1}};
+const RP={on:false,stage:-1,k:1,tok:0,playing:false,msgs:[]};
+const TLM={on:false,cur:null};
 
 // header strip from real numbers
 const cl=R.closures;
@@ -330,8 +397,8 @@ function css(n){return getComputedStyle(document.documentElement).getPropertyVal
 const amt=(l,s)=>{for(const p of l)if(p[0]===s)return p[1];return 0};
 function main(l){let b=-1,m=0;for(const p of l)if(p[1]>m){m=p[1];b=p[0]}return b}
 function curKey(){return st.view==='strict'?'A':st.pol}
-function plan(){return PL[st.slack][curKey()]}
-function stat(){return STT[st.slack][curKey()]}
+function plan(){return TLM.on?tlShownPlan():PL[st.slack][curKey()]}
+function stat(){return TLM.on?tlStat():STT[st.slack][curKey()]}
 function isoCount(){const f=st.view==='strict'?Z.isoStrict:Z.isoMiddle;let n=0,p=0;for(let z=0;z<NZ;z++)if(f[z]){n++;p+=Z.pop[z]}return [n,p]}
 function changeData(){
   const P=PL[st.slack],X=P[st.pol],A=P.A,C=P.C1,f=new Array(NZ),av=new Array(NZ);
@@ -345,14 +412,16 @@ let C={};
 function colors(){C={flood:css('--water'),land:css('--land'),bnd:css('--line2'),road:css('--road'),red:css('--red'),amber:css('--amber'),green:css('--green'),dim:css('--zone-dim'),ink:css('--ink'),surf:css('--surface'),acc:css('--accent'),fe:css('--water-edge')}}
 function ringPath(rings){ctx.beginPath();for(const r of rings){r.forEach((q,i)=>i?ctx.lineTo(px(q[0]),py(q[1])):ctx.moveTo(px(q[0]),py(q[1])));ctx.closePath()}}
 function draw(){
+  if(TLM.on){drawTL();return}
   if(!W)return;colors();ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
   ctx.lineJoin='round';ctx.lineCap='round';
   ringPath(R.boundary);ctx.save();ctx.shadowColor='rgba(8,32,46,.28)';ctx.shadowBlur=22;ctx.shadowOffsetY=6;ctx.fillStyle=C.land;ctx.fill();ctx.restore();ctx.strokeStyle=C.bnd;ctx.lineWidth=1.5;ctx.stroke();
-  if(st.layers.flood){ringPath(R.flood);ctx.globalAlpha=.88;ctx.fillStyle=C.flood;ctx.fill();ctx.globalAlpha=.7;ctx.strokeStyle=C.fe;ctx.lineWidth=.8;ctx.stroke();ctx.globalAlpha=1}
+  const fa=RP.on&&RP.stage===1?RP.k:1;
+  if(st.layers.flood){ringPath(R.flood);ctx.globalAlpha=.88*fa;ctx.fillStyle=C.flood;ctx.fill();ctx.globalAlpha=.7*fa;ctx.strokeStyle=C.fe;ctx.lineWidth=.8;ctx.stroke();ctx.globalAlpha=1}
   if(st.layers.roads){
     const zz=Math.max(1,Math.min(2.2,V.s/9000));
-    const pass=(cls,col,w)=>{ctx.beginPath();for(const [s,pts] of ROADS){const eff=(s===1&&st.view==='strict')?0:s;if(eff!==cls)continue;pts.forEach((q,i)=>i?ctx.lineTo(px(q[0]),py(q[1])):ctx.moveTo(px(q[0]),py(q[1])))}
-      ctx.strokeStyle=col;ctx.lineWidth=w;ctx.stroke()};
+    const pass=(cls,col,w)=>{ctx.beginPath();for(const [s,pts] of ROADS){const eff=((RP.on&&RP.stage<2)||(s===1&&st.view==='strict'))?0:s;if(eff!==cls)continue;pts.forEach((q,i)=>i?ctx.lineTo(px(q[0]),py(q[1])):ctx.moveTo(px(q[0]),py(q[1])))}
+      ctx.globalAlpha=RP.on&&((cls===2&&RP.stage===2)||(cls===1&&RP.stage===5))?RP.k:1;ctx.strokeStyle=col;ctx.lineWidth=w;ctx.stroke();ctx.globalAlpha=1};
     pass(0,C.road,.8*zz);if(st.view==='middle')pass(1,C.amber,1.9*zz);pass(2,C.red,2.1*zz)}
   const P=plan(),ch=st.tab==='change'&&st.view==='middle'?changeData():null;
   if(st.layers.zones){
@@ -360,18 +429,19 @@ function draw(){
     for(let z=0;z<NZ;z++){
       const x=px(Z.lon[z]),y=py(Z.lat[z]);if(x<-8||y<-8||x>W+8||y>H+8)continue;
       const r=Math.min(5,1.5+Math.sqrt(Z.pop[z])/55)*Math.min(1.5,Math.max(.8,V.s/9000)),m=main(P[z]);let col=null,ring=false;
-      if(st.tab==='assign'){if(m<0){ring=true;col=C.red}else col=(st.sel>=0&&P[z].every(p=>p[0]!==st.sel))?C.dim:sc(m)}
+      if(RP.on&&RP.stage<3)col=C.dim;
+      else if(st.tab==='assign'){if(m<0){ring=true;col=C.red}else col=(st.sel>=0&&P[z].every(p=>p[0]!==st.sel))?C.dim:sc(m)}
       else if(st.tab==='cut'){col=iso[z]?C.red:C.dim}
       else{ if(st.view!=='middle'){col=C.dim} else if(ch.av[z]>0)col=C.amber; else if(ch.f[z]>0)col=C.red; else col=C.dim}
       ctx.beginPath();ctx.arc(x,y,r,0,6.283);
       if(ring){ctx.strokeStyle=col;ctx.lineWidth=1.4;ctx.stroke()}else{ctx.globalAlpha=(col===C.dim?.55:.95);ctx.fillStyle=col;ctx.fill();if(col!==C.dim){ctx.lineWidth=.7;ctx.strokeStyle=C.surf;ctx.stroke()}ctx.globalAlpha=1}}
   }
   if(st.layers.shel){const L=loads(P),mx=Math.max(...L,1);
-    for(let i=0;i<NS;i++){const s=SH[i];const x=px(s.lon),y=py(s.lat),r=5+9*Math.sqrt(L[i]/mx);
+    for(let i=0;i<NS;i++){const s=SH[i];const x=px(s.lon),y=py(s.lat),r=(RP.on&&RP.stage<4)?6:5+9*Math.sqrt(L[i]/mx);
       ctx.beginPath();ctx.moveTo(x,y-r);ctx.lineTo(x+r*.9,y+r*.7);ctx.lineTo(x-r*.9,y+r*.7);ctx.closePath();
       ctx.fillStyle=(st.tab==='assign')?sc(i):C.green;ctx.fill();ctx.lineWidth=i===st.sel?3:1.4;ctx.strokeStyle=i===st.sel?C.ink:C.surf;ctx.stroke()}}
 }
-function legend(){const el=$('legend');
+function legend(){const el=$('legend');if(TLM.on){legendTL(el);return}
   const road=`<span><i style="border-color:var(--road)"></i>Open road</span>`;
   const cl2=st.view==='strict'?`<span><i style="border-color:var(--red)"></i>Closed (strict)</span>`:`<span><i style="border-color:var(--red)"></i>Closed (strict)</span><span><i style="border-color:var(--amber)"></i>Also closed (middle)</span>`;
   const fl=`<span><i style="border-color:var(--water);border-top-width:8px"></i>Flood extent</span>`;
@@ -381,12 +451,14 @@ function legend(){const el=$('legend');
   else z=st.view==='middle'?`<span><b style="background:var(--red)"></b>Must move (route closed)</span><span><b style="background:var(--amber)"></b>Moves only because of the policy</span>`:`<span style="color:var(--muted)">Switch to the updated view to see changes</span>`;
   el.innerHTML=fl+road+cl2+z+`<span><b style="background:var(--green);clip-path:polygon(50% 0,100% 100%,0 100%)"></b>Shelter, size = people placed</span>`}
 function kpis(){
+  if(TLM.on){kpisTL();return}
   const [nz,np]=isoCount(),S0=stat(),unm=S0.unserved;
   const html=(l,n,d)=>`<div><span class="l">${l}</span><span class="n">${n}</span><span class="d">${d}</span></div>`;
   $('kpis').innerHTML=html('People to place',fmt(DEM),'5% of zone population, assumed')
    +html('Cut off',fmt(np),`people living in ${nz} zones with no route`)
    +html('Unserved',pc(100*unm/DEM),`${fmt(unm)} people, no capacity or route`)
    +(st.view==='strict'?html('Re-plan moves','0','Plan in force, nothing to change yet'):html('People moved',pc(S0.moved_pct),`${pc(S0.avoidable_pct)} of those placed move needlessly`));
+  if(RP.on)[...$('kpis').children].forEach((c,i)=>{if(RP.stage<[0,3,4,6][i]){c.querySelector('.n').textContent='–';c.querySelector('.d').textContent='Not computed yet'}});
   let t;
   if(st.view==='strict')t=`This is the plan made under the strict closure rule: ${fmt(DEM-unm)} of ${fmt(DEM)} people placed. ${nz} zones have no open route to any shelter, so ${fmt(unm)} people stay unserved. Choose the updated view to see what happens when the middle rule closes more roads.`;
   else{const base=`Under the middle rule ${nz} zones are cut off. <b>${POLN[st.pol]}</b> moves ${pc(S0.moved_pct)} of the people placed`;
@@ -394,8 +466,9 @@ function kpis(){
      :st.pol==='C1R'?`${base}, only those whose routes closed, and costs ${pc(S0.cost_vs_G_pct,2)} more than a full re-solve.`
      :st.pol==='G'?`${base}. ${pc(S0.avoidable_pct)} of the people placed are moved even though their route is still open.`
      :`${base}, only ${pc(S0.avoidable_pct)} beyond those forced, for ${pc(S0.cost_vs_G_pct,2)} more cost than a full re-solve.`}
-  $('read').innerHTML=t}
+  $('read').innerHTML=(RP.on&&(RP.stage<4||RP.stage===5))?'':t}
 function policyChart(){
+  if(TLM.on){policyChartTL();return}
   const el=$('pol'),SS=STT[st.slack],floor=SS.G.forced_pct;let h='';const MAX=60;
   for(const k of PK){const r=SS[k],a=r.avoidable_pct,cv2=r.cost_vs_G_pct;
     h+=`<button class="prow" role="radio" data-p="${k}" aria-checked="${st.pol===k&&st.view==='middle'}"><span class="nm">${POL[k].n}<small>${POL[k].s}</small></span>
@@ -416,11 +489,11 @@ function shelters(){
   $('shl').querySelectorAll('.row').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;st.sel=st.sel===i?-1:i;if(st.sel>=0&&st.tab!=='assign')setTab('assign');sync()})}
 function setTab(t){st.tab=t;for(const k of ['assign','change','cut'])$('tab-'+k).setAttribute('aria-pressed',k===t)}
 function sync(){
-  document.querySelectorAll('#seg-view button').forEach(b=>b.setAttribute('aria-checked',b.dataset.v===st.view));
+  document.querySelectorAll('#seg-view button').forEach(b=>{b.setAttribute('aria-checked',b.dataset.v===st.view);b.disabled=TLM.on});
   document.querySelectorAll('#seg-slack button').forEach(b=>b.setAttribute('aria-checked',b.dataset.s===st.slack));
-  document.querySelectorAll('#seg-pol button').forEach(b=>{b.setAttribute('aria-checked',b.dataset.p===st.pol);b.disabled=st.view==='strict'});
-  $('polctl').style.opacity=st.view==='strict'?.55:1;
-  legend();kpis();policyChart();shelters();draw();thumbs()}
+  document.querySelectorAll('#seg-pol button').forEach(b=>{b.setAttribute('aria-checked',b.dataset.p===st.pol);b.disabled=st.view==='strict'&&!TLM.on});
+  $('polctl').style.opacity=(st.view==='strict'&&!TLM.on)?.55:1;
+  legend();kpis();policyChart();shelters();draw();thumbs();if(TLM.on)tlRefreshLog()}
 document.querySelectorAll('#seg-view button').forEach(b=>b.onclick=()=>{st.view=b.dataset.v;if(st.view==='strict'&&st.tab==='change')setTab('assign');sync()});
 document.querySelectorAll('#seg-pol button').forEach(b=>b.onclick=()=>{st.pol=b.dataset.p;sync()});
 document.querySelectorAll('#seg-slack button').forEach(b=>b.onclick=()=>{st.slack=b.dataset.s;sync()});
@@ -442,7 +515,7 @@ cv.addEventListener('pointermove',e=>{
   if(!best){tip.style.display='none';return}
   let h;
   if(best.t==='s'){const L=loads(P)[best.i];h=`<b>${sname(best.i)}</b><br>Placed ${fmt(L)} of ${fmt(SH[best.i].cap[st.slack])} (simulated capacity)`}
-  else{const z=best.i,l=P[z];h=`<b>Zone</b>: ${fmt(Z.pop[z])} people, ${fmt(Z.demand[z])} to place<br>`+(l.length?l.map(p=>`${fmt(p[1])} to ${sname(p[0])}`).join('<br>'):'<span style="color:var(--amber)">No shelter assigned</span>')+((st.view==='strict'?Z.isoStrict:Z.isoMiddle)[z]?'<br>Cut off by closed roads':'')}
+  else{const z=best.i,l=P[z];h=`<b>Zone</b>: ${fmt(Z.pop[z])} people, ${fmt(Z.demand[z])} to place<br>`+(l.length?l.map(p=>`${fmt(p[1])} to ${sname(p[0])}`).join('<br>'):'<span style="color:var(--amber)">No shelter assigned</span>')+((TLM.on?tlIso().has(z):(st.view==='strict'?Z.isoStrict:Z.isoMiddle)[z])?'<br>Cut off by closed roads':'')}
   tip.innerHTML=h;tip.style.display='block';const bw=cv.parentElement.getBoundingClientRect();tip.style.left=Math.min(mx+12,bw.width-250)+'px';tip.style.top=Math.min(my+12,bw.height-70)+'px'});
 cv.addEventListener('pointerup',()=>{drag=null;cv.classList.remove('drag')});
 cv.addEventListener('pointerleave',()=>{tip.style.display='none'});
@@ -477,6 +550,212 @@ function thumbs(){colors();
   const ch=changeData();
   mk('th5',(g,X,Y)=>dots(g,X,Y,z=>ch.av[z]>0?C.amber:ch.f[z]>0?C.red:C.dim,1.3));
 }
+
+// ---- replay of one decision cycle: precomputed results, not live data ----
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+const CYC=[
+ {t:'District loaded',view:'strict',tab:'cut',lay:[0,1,1,1],card:2,work:()=>'Loading the district…',
+  msg:()=>`${fmt(NZ)} demand zones, ${fmt(ROADS.length)} road segments from OpenStreetMap and ${NS} candidate shelters.`},
+ {t:'Flood extent applied',view:'strict',tab:'cut',lay:[1,1,1,1],card:0,work:()=>'Reading the flood extent…',
+  msg:()=>'UNOSAT Sentinel-1 analysis of 27–28 August 2025.'},
+ {t:'Roads closed',view:'strict',tab:'cut',lay:[1,1,1,1],card:1,work:()=>'Closing roads that cross the flood…',
+  msg:()=>cl?`The strict rule closes ${fmt(cl.strict.closed_ways)} road ways. Bridges are never closed.`:`The strict rule closes ${fmt(ROADS.filter(r=>r[0]===2).length)} road segments. Bridges are never closed.`},
+ {t:'Cut-off zones found',view:'strict',tab:'cut',lay:[1,1,1,1],card:1,work:()=>'Checking which zones can still reach a shelter…',
+  msg:()=>{const [n,p]=isoCount();return `${fmt(n)} zones with ${fmt(p)} people have no open route to any shelter.`}},
+ {t:'Shelter plan made',view:'strict',tab:'assign',lay:[1,1,1,1],card:3,work:()=>'Assigning people to shelters…',
+  msg:()=>{const S0=stat(),k=loads(plan()).filter(v=>v>0).length;return `${fmt(DEM-S0.unserved)} of ${fmt(DEM)} people assigned to ${k} of ${NS} shelters. ${fmt(S0.unserved)} stay unserved. Capacities are simulated.`}},
+ {t:'Update arrives',view:'middle',tab:'cut',lay:[1,1,1,1],card:4,work:()=>'Applying the updated closure view…',
+  msg:()=>{const [n,p]=isoCount();return (cl?`The middle rule closes ${fmt(cl.middle.closed_ways)} road ways. `:'The middle rule closes more roads. ')+`Now ${fmt(n)} zones with ${fmt(p)} people are cut off. Same flood, different rule, not a later date.`}},
+ {t:'Plan revised',view:'middle',tab:'change',lay:[1,1,1,1],card:4,work:()=>`Re-planning with ${POLN[st.pol]}…`,
+  msg:()=>{const S0=stat(),c=S0.cost_vs_G_pct;return `${POLN[st.pol]}: ${pc(S0.moved_pct)} of the people placed move, ${pc(S0.avoidable_pct)} beyond those forced. `+(c>=.005?`Plan cost is ${pc(c,2)} above a full re-solve. `:'This is the reference cost. ')+`${fmt(S0.unserved)} unserved.`}}
+];
+let STG=CYC,LAST=CYC.length-1;
+const LOGEL=$('rp-log'),PLAY=$('rp-play'),PREV=$('rp-prev'),NEXT=$('rp-next'),EXIT=$('rp-exit'),PROG=$('rp-prog'),PANEL=$('replay');
+
+// ---- flood timeline: one flood map per radar pass, re-planning after each (precomputed; not live) ----
+const EMPTY=new Set(), TLC={};
+const pp=n=>pc(n,n>0&&n<0.1?2:1);
+const dl=date=>new Date(date+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});
+function tlPlan(idx,pol,sl){const key=idx+'|'+pol+'|'+sl;if(TLC[key])return TLC[key];
+  const s=idx<0?TL.initial[sl]:TL.steps[idx].pol[sl][pol],L=Array.from({length:NZ},()=>[]);for(const [z,sh,v] of s.plan)L[z].push([sh,v]);return TLC[key]=L}
+function tlShownPlan(){const c=TLM.cur||{pre:3};if(c.pre!==undefined||c.step===undefined)return tlPlan(-1,st.pol,st.slack);return tlPlan(c.sub===2?c.step:c.step-1,st.pol,st.slack)}
+function tlIso(){const c=TLM.cur;if(!c||c.step===undefined)return EMPTY;const i=c.sub>=1?c.step:c.step-1;return i>=0?TL.steps[i].isoSet:EMPTY}
+function tlBy(){const c=TLM.cur;if(!c||c.step===undefined||c.sub!==2)return null;const key='b'+c.step+st.pol+st.slack;
+  return TLC[key]||(TLC[key]=new Map(TL.steps[c.step].pol[st.slack][st.pol].byzone.map(b=>[b[0],b])))}
+const ZERO={moved_pct:0,forced_pct:0,avoidable_pct:0,cost_vs_G_pct:0};
+function tlStat(){const c=TLM.cur||{pre:3};const i=(c.pre!==undefined||c.step===undefined)?-1:(c.sub===2?c.step:c.step-1);
+  return i<0?{...ZERO,unserved:TL.initial[st.slack].unserved}:TL.steps[i].pol[st.slack][st.pol]}
+function tlPeople(i){const o=i?TL.steps[i-1].pol[st.slack][st.pol].plan:TL.initial[st.slack].plan,n=new Map(TL.steps[i].pol[st.slack][st.pol].plan.map(p=>[p[0]*1000+p[1],p[2]]));let m=0;for(const [z,sh,v] of o)m+=Math.max(0,v-(n.get(z*1000+sh)||0));return m}
+function tlCum(i){let m=0;for(let k=0;k<=i;k++)m+=tlPeople(k);return m}
+TL&&TL.steps.forEach(x=>{x.isoSet=new Set(x.iso);x.iso_people=x.iso.reduce((a,z)=>a+Z.pop[z],0)});
+
+function drawTL(){
+  if(!W)return;colors();ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);ctx.lineJoin='round';ctx.lineCap='round';
+  const c=TLM.cur||{pre:0},s=c.step!==undefined?c.step:-1,sub=c.sub,pre=c.pre!==undefined?c.pre:9;
+  const cur=s>=0?TL.steps[s]:null,prv=s>0?TL.steps[s-1]:null;
+  ringPath(R.boundary);ctx.save();ctx.shadowColor='rgba(8,32,46,.28)';ctx.shadowBlur=22;ctx.shadowOffsetY=6;ctx.fillStyle=C.land;ctx.fill();ctx.restore();ctx.strokeStyle=C.bnd;ctx.lineWidth=1.5;ctx.stroke();
+  if(cur&&st.layers.flood){
+    const fa=sub===0?RP.k:1;ringPath(cur.flood);ctx.globalAlpha=.88*fa;ctx.fillStyle=C.flood;ctx.fill();ctx.globalAlpha=.7*fa;ctx.strokeStyle=C.fe;ctx.lineWidth=.8;ctx.stroke();ctx.globalAlpha=1;
+    if(prv&&prv.flood.length){ringPath(prv.flood);ctx.setLineDash([6,4]);ctx.strokeStyle=C.ink;ctx.globalAlpha=.75;ctx.lineWidth=1.2;ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1}}
+  if(st.layers.roads&&pre>=1){
+    const zz=Math.max(1,Math.min(2.2,V.s/9000));
+    const closed=cur?(sub>=1?cur.closed:(prv?prv.closed:[])):[],cs=new Set(closed),nw=new Set(cur&&sub>=1?cur.newly_closed:[]),rp=cur&&sub>=1?cur.reopened:[];
+    const trace=ids=>{ctx.beginPath();for(const i of ids){TL.roads[i].p.forEach((q,k)=>k?ctx.lineTo(px(q[0]),py(q[1])):ctx.moveTo(px(q[0]),py(q[1])))}};
+    ctx.beginPath();TL.roads.forEach((r,i)=>{if(cs.has(i))return;r.p.forEach((q,k)=>k?ctx.lineTo(px(q[0]),py(q[1])):ctx.moveTo(px(q[0]),py(q[1])))});ctx.strokeStyle=C.road;ctx.lineWidth=.8*zz;ctx.stroke();
+    trace(closed.filter(i=>!nw.has(i)));ctx.strokeStyle=C.red;ctx.lineWidth=2*zz;ctx.stroke();
+    if(nw.size){trace([...nw]);ctx.globalAlpha=sub===1?RP.k:1;ctx.strokeStyle=C.red;ctx.lineWidth=3.4*zz;ctx.stroke();ctx.globalAlpha=1}
+    if(rp.length){trace(rp);ctx.strokeStyle=C.green;ctx.lineWidth=2*zz;ctx.stroke()}}
+  const P=plan();
+  if(st.layers.zones&&pre>=2){
+    const iso=tlIso(),by=tlBy();
+    for(let z=0;z<NZ;z++){
+      const x=px(Z.lon[z]),y=py(Z.lat[z]);if(x<-8||y<-8||x>W+8||y>H+8)continue;
+      const r=Math.min(5,1.5+Math.sqrt(Z.pop[z])/55)*Math.min(1.5,Math.max(.8,V.s/9000)),m=main(P[z]);let col=null,ring=false;
+      if(pre===2)col=C.dim;
+      else if(st.tab==='assign'||pre===3){if(m<0){ring=true;col=C.red}else col=(st.sel>=0&&P[z].every(p=>p[0]!==st.sel))?C.dim:sc(m)}
+      else if(st.tab==='cut')col=iso.has(z)?C.red:C.dim;
+      else{const b=by&&by.get(z);col=b?(b[2]>0?C.amber:(b[1]>0?C.red:C.dim)):C.dim}
+      ctx.beginPath();ctx.arc(x,y,r,0,6.283);
+      if(ring){ctx.strokeStyle=col;ctx.lineWidth=1.4;ctx.stroke()}else{ctx.globalAlpha=(col===C.dim?.55:.95);ctx.fillStyle=col;ctx.fill();if(col!==C.dim){ctx.lineWidth=.7;ctx.strokeStyle=C.surf;ctx.stroke()}ctx.globalAlpha=1}}}
+  if(st.layers.shel&&pre>=3){const L=loads(P),mx=Math.max(...L,1);
+    for(let i=0;i<NS;i++){const sh=SH[i],x=px(sh.lon),y=py(sh.lat),r=5+9*Math.sqrt(L[i]/mx);
+      ctx.beginPath();ctx.moveTo(x,y-r);ctx.lineTo(x+r*.9,y+r*.7);ctx.lineTo(x-r*.9,y+r*.7);ctx.closePath();
+      ctx.fillStyle=(st.tab==='assign'||pre===3)?sc(i):C.green;ctx.fill();ctx.lineWidth=i===st.sel?3:1.4;ctx.strokeStyle=i===st.sel?C.ink:C.surf;ctx.stroke()}}
+  if(cur&&W>=700){
+    const t=`${dl(cur.date)} · ${cur.orbit} pass · ${fmt(cur.flood_km2)} km² flooded`;ctx.font='600 13.5px '+getComputedStyle(document.body).fontFamily;
+    const w=ctx.measureText(t).width+22,x=W-60-w,y=14;ctx.fillStyle=C.surf;ctx.globalAlpha=.94;ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,30,15):ctx.rect(x,y,w,30);ctx.fill();ctx.globalAlpha=1;
+    ctx.strokeStyle=C.bnd;ctx.lineWidth=1;ctx.stroke();ctx.fillStyle=C.ink;ctx.textBaseline='middle';ctx.fillText(t,x+11,y+15.5)}
+}
+function legendTL(el){
+  const c=TLM.cur||{pre:0},hs=c.step!==undefined;let h='';
+  if(hs)h+=`<span><i style="border-color:var(--water);border-top-width:8px"></i>Flood extent, this pass</span><span><i style="border-color:var(--ink);border-top-style:dashed;border-top-width:2px"></i>Extent at the previous pass</span>`;
+  h+=`<span><i style="border-color:var(--road)"></i>Open road</span>`;
+  if(hs)h+=`<span><i style="border-color:var(--red)"></i>Closed road</span><span><i style="border-color:var(--green)"></i>Reopened since the last pass</span>`;
+  if(st.tab==='assign'||c.pre===3)h+=`<span><b style="background:linear-gradient(90deg,#c0612b,#2b8a6e,#4a63b8)"></b>Zone colour = assigned shelter</span><span><b style="border:1.5px solid var(--red)"></b>Zone with no shelter</span>`;
+  else if(st.tab==='cut')h+=`<span><b style="background:var(--red)"></b>Zone with no open route to any shelter</span>`;
+  else h+=`<span><b style="background:var(--red)"></b>Must move (route closed)</span><span><b style="background:var(--amber)"></b>Moves only because of the policy</span>`;
+  el.innerHTML=h+`<span><b style="background:var(--green);clip-path:polygon(50% 0,100% 100%,0 100%)"></b>Shelter, size = people placed</span>`}
+function kpisTL(){
+  const c=TLM.cur||{pre:0},s=c.step,html=(l,n,d)=>`<div><span class="l">${l}</span><span class="n">${n}</span><span class="d">${d}</span></div>`,na=l=>html(l,'–','Not computed yet');
+  const known=c.pre===undefined||c.pre>=3;let a,b,u,mv,t;
+  if(c.pre!==undefined&&c.pre<3){$('kpis').innerHTML=(c.pre>=2?html('People to place',fmt(DEM),'5% of zone population, assumed'):na('People to place'))+na('Cut off')+na('Unserved')+na('People moved');$('read').innerHTML='';return}
+  const ci=s===undefined?-1:(c.sub>=1?s:s-1),X=ci>=0?TL.steps[ci]:null,S0=tlStat();
+  a=html('People to place',fmt(DEM),'5% of zone population, assumed');
+  b=html('Cut off',fmt(X?X.iso_people:0),X?`people living in ${fmt(X.iso.length)} zones with no route`:'No road is closed yet');
+  u=html('Unserved',pc(100*S0.unserved/DEM),`${fmt(S0.unserved)} people, no capacity or route`);
+  mv=(c.sub===2)?html('People moved',fmt(tlPeople(s)),`${pp(S0.moved_pct)} of those placed · ${fmt(tlCum(s))} in total so far`):na('People moved');
+  $('kpis').innerHTML=a+b+u+mv;
+  if(c.pre!==undefined)t='Normal conditions: every road is open, so people go to the nearest shelter with room. Press Next to see the first radar pass.';
+  else{const x=TL.steps[s];
+    t=c.sub===0?`Radar pass of ${dl(x.date)}: the flood covers ${fmt(x.flood_km2)} km². The plan shown is still the one from before this pass.`
+     :c.sub===1?`Closing flooded roads leaves ${fmt(x.iso.length)} zones with ${fmt(x.iso_people)} people cut off. The plan shown is still the old one.`
+     :(S0.moved_pct<0.005?`<b>${POLN[st.pol]}</b>: nothing needs to change at this pass.`:`<b>${POLN[st.pol]}</b> moves ${pp(S0.moved_pct)} of the people placed: ${pp(S0.forced_pct)} because their route closed and ${pp(S0.avoidable_pct)} that could have stayed. Cost is ${S0.cost_vs_G_pct>=.005?pc(S0.cost_vs_G_pct,2)+' above':'equal to'} a full re-solve.`)}
+  $('read').innerHTML=t}
+const ORIG={};
+function setPolPanel(on){
+  const h=$('pol-h'),p=$('pol-p'),n=$('pol-n');
+  if(!('h' in ORIG)){ORIG.h=h.textContent;ORIG.p=p.innerHTML;ORIG.n=n.textContent}
+  const u=$('src-u'),r=$('src-r');
+  if(!('u' in ORIG)){ORIG.u=u.textContent;ORIG.r=r.textContent}
+  if(on){u.textContent='UNOSAT extent (static view)';u.setAttribute('aria-checked','false');u.disabled=true;r.textContent='Radar rule, each pass';r.setAttribute('aria-checked','true')}
+  else{u.textContent=ORIG.u;u.setAttribute('aria-checked','true');u.disabled=false;r.textContent=ORIG.r;r.setAttribute('aria-checked','false')}
+  if(on){h.textContent='How each policy handles the whole flood';
+    p.innerHTML=`Each policy keeps its own plan from pass to pass, over all ${TL.steps.length} radar passes. Click a row to select it. <span class="chip simulated">simulated capacities</span>`;
+    n.textContent='Bar: total people moved over all passes, as % of those placed at the start. Right: that total, then average plan cost versus a full re-solve.'}
+  else{h.textContent=ORIG.h;p.innerHTML=ORIG.p;n.textContent=ORIG.n}}
+function policyChartTL(){
+  const el=$('pol'),SS=TL.summary[st.slack];let h='';const mx=Math.max(...PK.map(k=>SS[k].moved_total_pct[0]),1)*1.04;
+  for(const k of PK){const r=SS[k],f=Math.min(r.forced_total_pct[0],r.moved_total_pct[0]),a=r.avoidable_total_pct[0],cv=r.cost_vs_G_mean_pct[0];
+    h+=`<button class="prow" role="radio" data-p="${k}" aria-checked="${st.pol===k}"><span class="nm">${POL[k].n}<small>${POL[k].s}</small></span>
+    <span class="bar" aria-label="${pc(r.moved_total_pct[0])} moved in total"><i style="width:${f/mx*100}%;background:var(--line2)"></i><i style="left:${f/mx*100}%;width:${Math.max(0,a)/mx*100}%;background:var(--amber)"></i></span>
+    <span class="r">${pc(r.moved_total_pct[0],0)}<br><span style="color:var(--muted)">${cv>=.005?'+'+pc(cv,cv<1?2:1):'best'}</span></span></button>`}
+  el.innerHTML=h;
+  const t=[0,.25,.5,.75,1].map(q=>`<span>${Math.round(q*mx)}%</span>`).join('');$('axis').innerHTML=t;
+  const g=SS.G,gs=SS.GS,cr=SS.C1R,rg=a=>{const l=a[1].toFixed(0),u=a[2].toFixed(0);return l===u?l:l+'–'+u},rc=a=>{const l=a[1].toFixed(2),u=a[2].toFixed(2);return l===u?l:l+'–'+u};
+  $('robust').innerHTML=`Across three capacity draws: a full re-solve at every pass moves ${rg(g.moved_total_pct)}% of the people placed in total, ${rg(g.avoidable_total_pct)} points of it avoidable. Sticky re-solve moves ${rg(gs.moved_total_pct)}% (${rg(gs.avoidable_total_pct)} avoidable) for ${rc(gs.cost_vs_G_mean_pct)}% extra cost, and keep + repair ${rg(cr.moved_total_pct)}% for ${rc(cr.cost_vs_G_mean_pct)}% extra cost. The gaps depend on the capacity draw.`;
+  el.querySelectorAll('.prow').forEach(b=>b.onclick=()=>{st.pol=b.dataset.p;sync()})}
+function tlRefreshLog(){if(!RP.on||!TL)return;for(let k=0;k<=RP.stage;k++)RP.msgs[k]=STG[k].msg();renderLog(RP.stage)}
+function buildTL(){
+  const N=TL.steps.length,L=[],un0=()=>TL.initial[st.slack].unserved;
+  L.push({t:'Road network loaded',tl:{pre:1},tab:'assign',card:2,wk:450,hold:1500,work:()=>'Loading the road network…',
+    msg:()=>`OpenStreetMap roads: the main roads and every road the flood closes at any pass (${fmt(TL.roads.length)} drawn).`});
+  L.push({t:'Demand zones loaded',tl:{pre:2},tab:'assign',card:3,wk:450,hold:1500,work:()=>'Placing the demand zones…',
+    msg:()=>`${fmt(NZ)} zones holding ${fmt(META.counts.population)} people. ${fmt(DEM)} of them would need a shelter (5%, assumed).`});
+  L.push({t:'Shelters and the normal plan',tl:{pre:3},tab:'assign',card:3,wk:600,hold:2000,work:()=>'Planning with every road open…',
+    msg:()=>`${NS} candidate shelters. With every road open, ${fmt(DEM-un0())} of ${fmt(DEM)} people can be placed. Capacities are simulated.`});
+  TL.steps.forEach((x,s)=>{
+    const dk=x.flood_km2-(s?TL.steps[s-1].flood_km2:0);
+    L.push({t:`Radar pass ${dl(x.date)}`,tl:{step:s,sub:0},tab:'assign',card:0,wk:500,hold:1900,work:()=>`Reading the ${dl(x.date)} radar image…`,
+      msg:()=>`${x.orbit==='ascending'?'Ascending':'Descending'} pass. The flood covers ${fmt(x.flood_km2)} km²`+(s?` (${dk>=0?'+':'−'}${fmt(Math.abs(dk))} km² since the last pass; the dashed line is the previous extent)`:'')+'.'+(x.iou_unosat!=null?` Agreement with UNOSAT (IoU): ${x.iou_unosat.toFixed(2)}.`:'')});
+    L.push({t:'Roads and cut-off zones',tl:{step:s,sub:1},tab:'cut',card:1,wk:500,hold:1900,work:()=>'Closing flooded roads…',
+      msg:()=>`${fmt(x.closed.length)} road segments closed (${fmt(x.newly_closed.length)} new, ${fmt(x.reopened.length)} reopened). ${fmt(x.iso.length)} zones with ${fmt(x.iso_people)} people have no open route to a shelter.`});
+    L.push({t:'Plan revised',tl:{step:s,sub:2},tab:'change',card:4,wk:500,hold:2300,work:()=>`Re-planning with ${POLN[st.pol]}…`,
+      msg:()=>{const y=x.pol[st.slack][st.pol];return y.moved_pct<0.005?`${POLN[st.pol]}: no change needed. ${fmt(y.unserved)} people unserved.`:`${POLN[st.pol]}: ${pp(y.moved_pct)} of the people placed move (${pp(y.forced_pct)} forced by closures, ${pp(y.avoidable_pct)} avoidable). ${fmt(y.unserved)} unserved.`}})});
+  return L}
+function buildStrip(){const el=$('tl-strip'),mx=Math.max(...TL.steps.map(x=>x.flood_km2),1);
+  el.innerHTML=TL.steps.map((x,i)=>`<button type="button" data-i="${i}" aria-label="Pass of ${dl(x.date)}, ${fmt(x.flood_km2)} square kilometres flooded"><span class="tb"><i style="height:${Math.max(4,x.flood_km2/mx*100)}%"></i></span><b>${dl(x.date)}</b><small>${fmt(x.flood_km2)} km²</small></button>`).join('');
+  el.hidden=false;el.querySelectorAll('button').forEach(b=>b.onclick=()=>go(3+3*(+b.dataset.i)+2))}
+function stripOn(){if(!TL)return;document.querySelectorAll('#tl-strip button').forEach((b,i)=>b.classList.toggle('on',!!(RP.on&&TLM.cur&&TLM.cur.step===i)))}
+if(TL){
+  STG=buildTL();LAST=STG.length-1;buildStrip();
+  const m=TL.meta,d0=dl(TL.steps[0].date),d1=dl(TL.steps[TL.steps.length-1].date);
+  $('hero-sub').textContent=`Prototype for Narowal district, Punjab. Maps the flood from Sentinel-1 radar pass by pass, closes flooded roads, assigns zones to shelters, and re-plans after every new flood map.`;
+  $('c1v').textContent='Radar rule on each pass';$('c1o').textContent='UNOSAT 27–28 Aug is shown first and used as the check';$('c1c').className='chip calculated';$('c1c').textContent='calculated';
+  document.querySelector('.rp-sub').textContent=`Replays the flood from ${d0} to ${d1} 2025, pass by pass. Each Sentinel-1 image gives a new flood map; the system closes roads, finds cut-off zones and revises the shelter plan. Results are computed in advance, so this is a replay and not live data.`;
+  $('rp-play').textContent='Play flood timeline';
+}
+
+PROG.innerHTML=STG.map(()=>'<i></i>').join('');
+const sleep=(ms,tok)=>new Promise(r=>setTimeout(()=>r(tok===RP.tok),ms));
+const boxes=()=>['flood','roads','zones','shel'].forEach(k=>{$('l-'+k).checked=!!st.layers[k]});
+const cards=i=>document.querySelectorAll('.pipe .step').forEach((c,k)=>c.classList.toggle('on',k===i));
+function fadeIn(){const t0=performance.now(),tok=RP.tok;(function f(t){if(tok!==RP.tok||!RP.on)return;RP.k=Math.min(1,(t-t0)/650);draw();if(RP.k<1)requestAnimationFrame(f)})(t0)}
+function renderLog(upto,working){
+  LOGEL.innerHTML=upto<0&&!working?'<li class="idle">Press Play to watch the system work through the flood, from closing roads to re-planning.</li>'
+   :STG.slice(0,upto+1).map((c,i)=>`<li><b>${c.t}</b><span>${RP.msgs[i]||''}</span></li>`).join('')+(working?`<li class="work"><b>${working}</b></li>`:'');
+  LOGEL.scrollTop=LOGEL.scrollHeight;
+  [...PROG.children].forEach((e,i)=>{e.className=i<=upto?'done'+(i===upto?' active':''):''});
+  $('rp-step').textContent=upto<0?(RP.on?'Starting':'Not started'):(TL?(upto<3?`Setting up, ${upto+1} of 3`:`Pass ${Math.floor((upto-3)/3)+1} of ${TL.steps.length}, ${['flood map','roads and zones','revised plan'][(upto-3)%3]}`):`Step ${upto+1} of ${STG.length}`)}
+function ui(){
+  PLAY.textContent=RP.playing?'Pause':(RP.on&&RP.stage>=LAST?'Play again':(RP.on&&RP.stage>=0?'Resume':(TL?'Play flood timeline':'Play replay')));
+  PREV.disabled=!RP.on||RP.stage<0;NEXT.disabled=RP.on&&RP.stage>=LAST;EXIT.hidden=!RP.on;PANEL.classList.toggle('on',RP.on);stripOn()}
+function reveal(){const m=document.querySelector('.mapbox'),r=m.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight)m.scrollIntoView({behavior:RM.matches?'auto':'smooth',block:'start'})}
+function blank(){
+  RP.tok++;RP.on=true;RP.playing=false;RP.stage=-1;RP.k=1;RP.msgs=[];st.sel=-1;
+  if(TL){TLM.on=true;TLM.cur={pre:0};st.view=TL.meta.rule==='middle'?'middle':'strict';setTab('assign');st.layers={flood:1,roads:1,zones:1,shel:1};setPolPanel(true)}
+  else{st.view='strict';setTab('cut');st.layers={flood:0,roads:0,zones:0,shel:0}}
+  boxes();sync();cards(-1);renderLog(-1);ui();reveal()}
+function applyStage(i){
+  const c=STG[i];RP.stage=i;st.sel=-1;
+  if(c.tl){TLM.on=true;TLM.cur=c.tl;st.view=TL.meta.rule==='middle'?'middle':'strict';setTab(c.tab);st.layers={flood:1,roads:1,zones:1,shel:1};boxes();setPolPanel(true)}
+  else{st.view=c.view;setTab(c.tab);['flood','roads','zones','shel'].forEach((k,j)=>{st.layers[k]=c.lay[j]});boxes()}
+  const fade=!RM.matches&&(c.tl?(c.tl.sub===0||c.tl.sub===1):(i===1||i===2||i===5));RP.k=fade?0:1;
+  sync();cards(c.card);
+  if(TL){for(let k=0;k<=i;k++)RP.msgs[k]=STG[k].msg()}else RP.msgs[i]=c.msg();
+  renderLog(i);ui();if(fade)fadeIn()}
+function go(i){RP.tok++;RP.playing=false;if(!RP.on||i<0){blank();if(i<0)return}
+  applyStage(Math.min(i,LAST))}
+async function play(from){
+  const tok=++RP.tok;RP.playing=true;ui();
+  for(let i=from;i<=LAST;i++){
+    renderLog(i-1,STG[i].work());
+    if(!(await sleep(RM.matches?250:(STG[i].wk||800),tok)))return;
+    applyStage(i);RP.playing=true;ui();
+    if(!(await sleep(RM.matches?1300:(STG[i].hold||2300),tok)))return}
+  RP.playing=false;ui()}
+function exitReplay(){RP.tok++;RP.on=false;RP.playing=false;RP.stage=-1;RP.k=1;
+  if(TLM.on){TLM.on=false;TLM.cur=null;st.view='strict';setTab('assign');setPolPanel(false)}
+  st.layers={flood:1,roads:1,zones:1,shel:1};boxes();cards(-1);renderLog(-1);ui();sync()}
+PLAY.onclick=()=>{
+  if(RP.playing){RP.tok++;RP.playing=false;renderLog(RP.stage);ui();return}
+  if(!RP.on||RP.stage>=LAST){blank();play(0)}else play(RP.stage+1)};
+NEXT.onclick=()=>go(RP.on?RP.stage+1:0);
+PREV.onclick=()=>go(RP.stage-1);
+EXIT.onclick=exitReplay;
+document.querySelector('.wrap').addEventListener('click',e=>{
+  if(RP.on&&!TL&&e.target.closest('#seg-view button,#seg-pol button,#seg-slack button,.tabs button,.prow,.row')){RP.tok++;RP.on=false;RP.playing=false;RP.stage=-1;RP.k=1;
+    st.layers={flood:1,roads:1,zones:1,shel:1};boxes();cards(-1);renderLog(-1);ui()}},true);
+renderLog(-1);ui();
 sync();resize();
 })();
 </script>
